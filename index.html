@@ -14,16 +14,15 @@
     --raised: #ffffff;
     --text: #1f1e1b;
     --hint: #7a776d;
-    --accent: #c96442;
+    --accent: #7b61d9;
     --accent-text: #ffffff;
-    --link: #b5573a;
+    --link: #6a4fd0;
     --border: #e6e3d8;
     --sep: #e6e3d8;
     --chip: #efece3;
     --radius: 14px;
     --red: #c4554d;
     --green: #4f8f5b;
-    --serif: "Tiempos Headline", "Copernicus", ui-serif, Georgia, Cambria, "Times New Roman", serif;
   }
   html.dark {
     --bg: #262624;
@@ -31,9 +30,9 @@
     --raised: #363632;
     --text: #f2f0e8;
     --hint: #a19e94;
-    --accent: #d97757;
+    --accent: #8774e1;
     --accent-text: #ffffff;
-    --link: #e08b6d;
+    --link: #a493f0;
     --border: #3d3c37;
     --sep: #3d3c37;
     --chip: #3a3935;
@@ -55,7 +54,7 @@
     padding: 12px 14px 8px;
   }
   .row { display: flex; align-items: center; gap: 8px; }
-  .brand { font-family: var(--serif); font-weight: 600; font-size: 17px; color: var(--hint); }
+  .brand { font-weight: 700; font-size: 13px; letter-spacing: .2px; color: var(--hint); }
   .brand b { color: var(--text); font-weight: 600; }
   .brand .dot { color: var(--accent); }
   .spacer { flex: 1; }
@@ -96,7 +95,7 @@
   /* ---------- день */
   main { padding: 4px 14px 0; }
   .dayhead { margin: 14px 4px 10px; }
-  .dayhead h1 { margin: 0; font-family: var(--serif); font-size: 25px; line-height: 1.2; font-weight: 500; letter-spacing: -.2px; }
+  .dayhead h1 { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 700; }
   .dayhead .sub { margin-top: 3px; color: var(--hint); font-size: 14px; }
 
   .card {
@@ -109,7 +108,7 @@
   .card .num { margin-top: 8px; display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px;
     border-radius: 11px; background: var(--chip); color: var(--hint); font-size: 12px; font-weight: 600; }
   .card .body { flex: 1; min-width: 0; border-left: 1px solid var(--sep); padding-left: 12px; }
-  .card .subj { font-family: var(--serif); font-weight: 500; font-size: 17.5px; line-height: 1.25; }
+  .card .subj { font-weight: 600; font-size: 16px; line-height: 1.25; }
   .card .kind { color: var(--hint); font-size: 13px; margin-top: 1px; }
   .card .meta { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 8px; align-items: center; }
   .room { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 8px;
@@ -144,7 +143,7 @@
 
   .empty-day { text-align: center; padding: 44px 20px; color: var(--hint); }
   .empty-day .big { font-size: 46px; }
-  .empty-day .t { margin-top: 8px; font-family: var(--serif); font-size: 21px; color: var(--text); font-weight: 500; }
+  .empty-day .t { margin-top: 8px; font-size: 17px; color: var(--text); font-weight: 600; }
 
   .foot { text-align: center; color: var(--hint); font-size: 12px; margin-top: 18px; }
 
@@ -158,13 +157,13 @@
   .open .sheet-bg { opacity: 1; pointer-events: auto; }
   .open .sheet { transform: none; }
   .sheet .grip { width: 36px; height: 4px; border-radius: 2px; background: var(--sep); margin: 0 auto 12px; }
-  .sheet h2 { margin: 0 4px 12px; font-family: var(--serif); font-weight: 500; font-size: 21px; }
+  .sheet h2 { margin: 0 4px 12px; font-size: 17px; }
   .glist { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .gbtn { padding: 13px 4px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); font-weight: 600; text-align: center; }
   .gbtn.sel { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 
   .welcome { padding: 40px 18px; text-align: center; }
-  .welcome .logo { font-family: var(--serif); font-size: 34px; font-weight: 500; letter-spacing: -.5px; }
+  .welcome .logo { font-size: 28px; font-weight: 800; letter-spacing: -.5px; }
   .welcome .logo span { color: var(--accent); }
   .welcome p { color: var(--hint); margin: 8px 0 22px; }
 
