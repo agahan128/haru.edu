@@ -16,6 +16,8 @@
     --link: var(--tg-theme-accent-text-color, var(--tg-theme-link-color, #3478f6));
     --sep: var(--tg-theme-section-separator-color, rgba(128, 128, 128, .16));
     --radius: 16px;
+    --red: #ff5a5f;
+    --green: #34c759;
   }
   @media (prefers-color-scheme: dark) {
     html:not(.in-tg) {
@@ -69,6 +71,8 @@
     content: ""; position: absolute; top: 5px; right: 7px; width: 6px; height: 6px;
     border-radius: 50%; background: var(--accent);
   }
+  .day.past { background: color-mix(in srgb, var(--red) 12%, var(--card)); }
+  .day.past .dn { color: color-mix(in srgb, var(--red) 70%, var(--text)); }
   .day.sel { background: var(--accent); color: var(--accent-text); }
   .day.sel .dw, .day.sel .cnt, .day.sel .dn { color: var(--accent-text); }
   .day.sel.today::after { background: var(--accent-text); }
@@ -98,11 +102,26 @@
   .note { margin-top: 6px; font-size: 13px; color: var(--hint); }
   .status { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase;
     padding: 2px 7px; border-radius: 6px; margin-bottom: 5px; }
-  .card.now { box-shadow: inset 0 0 0 2px var(--accent); }
-  .card.now .status { background: var(--accent); color: var(--accent-text); }
+  /* идёт сейчас: зелёная, с полоской загрузки */
+  .card.now { background: color-mix(in srgb, var(--green) 10%, var(--card)); box-shadow: inset 0 0 0 2px var(--green); padding-bottom: 22px; }
+  .card.now .status { background: var(--green); color: #fff; }
+  .card.now .body { border-left-color: color-mix(in srgb, var(--green) 40%, transparent); }
+  .card.now .room { background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green); }
+  .card .track { position: absolute; left: 14px; right: 14px; bottom: 10px; height: 6px; border-radius: 3px;
+    background: color-mix(in srgb, var(--green) 18%, transparent); overflow: hidden; }
+  .card .fill { height: 100%; border-radius: 3px; background-color: var(--green);
+    background-image: linear-gradient(45deg, rgba(255,255,255,.35) 25%, transparent 25%, transparent 50%,
+      rgba(255,255,255,.35) 50%, rgba(255,255,255,.35) 75%, transparent 75%, transparent);
+    background-size: 14px 14px; animation: stripes .8s linear infinite; transition: width .6s ease; }
+  @keyframes stripes { from { background-position: 0 0; } to { background-position: 14px 0; } }
+  /* следующая */
   .card.next .status { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--link); }
-  .card.past { opacity: .5; }
-  .card .progress { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--accent); border-radius: 0 2px 2px 0; }
+  /* уже прошла: светло-красная */
+  .card.past { background: color-mix(in srgb, var(--red) 8%, var(--card)); }
+  .card.past .status { background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); }
+  .card.past .subj, .card.past .time .s { color: color-mix(in srgb, var(--text) 55%, var(--red)); }
+  .card.past .room { background: color-mix(in srgb, var(--red) 12%, transparent); color: color-mix(in srgb, var(--red) 80%, var(--text)); }
+  .card.past-day { background: color-mix(in srgb, var(--red) 6%, var(--card)); }
 
   .gap { display: flex; align-items: center; gap: 8px; color: var(--hint); font-size: 13px; margin: -2px 4px 10px; }
   .gap::before, .gap::after { content: ""; flex: 1; height: 1px; background: var(--sep); }
@@ -254,7 +273,7 @@
     let days = "";
     for (let i = 0; i < (showSun ? 7 : 6); i++) {
       const iso = addDays(mon, i), cnt = lessonsOn(group, iso).length;
-      days += `<button class="day${iso === selDate ? " sel" : ""}${iso === now.iso ? " today" : ""}${cnt ? "" : " empty"}" data-d="${iso}">
+      days += `<button class="day${iso === selDate ? " sel" : ""}${iso === now.iso ? " today" : ""}${iso < now.iso ? " past" : ""}${cnt ? "" : " empty"}" data-d="${iso}">
         <span class="dw">${DAY_SHORT[i]}</span><span class="dn">${dnum(iso)}</span>
         <span class="cnt">${cnt ? pairs(cnt).replace(/ пар.*/, "") + " п." : ""}</span></button>`;
     }
@@ -289,7 +308,7 @@
   function renderDay(iso, now) {
     const ls = lessonsOn(group, iso);
     const title = `${DAY_FULL[wd(iso)]}, ${dnum(iso)} ${MONTHS[toD(iso).getUTCMonth()]}`;
-    const rel = iso === now.iso ? "Сегодня · " : iso === addDays(now.iso, 1) ? "Завтра · " : "";
+    const rel = iso === now.iso ? "Сегодня · " : iso === addDays(now.iso, 1) ? "Завтра · " : iso < now.iso ? "Прошёл · " : "";
     if (!ls.length) {
       return `<div class="dayhead"><h1>${title}</h1><div class="sub">${rel}выходной</div></div>
         <div class="empty-day"><div class="big">🎉</div><div class="t">Пар нет</div><div>Можно отдыхать</div></div>${foot()}`;
@@ -305,12 +324,16 @@
       }
       const s = mins(l.s), e = mins(l.e);
       let cls = "", badge = "", progress = "";
+      if (iso < now.iso) cls = "past past-day";
       if (isToday) {
-        if (now.min >= e) cls = "past";
-        else if (now.min >= s) {
+        if (now.min >= e) {
+          cls = "past";
+          badge = `<div class="status">Прошла</div>`;
+        } else if (now.min >= s) {
+          const pct = Math.max(2, Math.round((now.min - s) / (e - s) * 100));
           cls = "now";
-          badge = `<div class="status">Идёт · осталось ${dur(e - now.min)}</div>`;
-          progress = `<div class="progress" style="width:${Math.round((now.min - s) / (e - s) * 100)}%"></div>`;
+          badge = `<div class="status">Идёт · ${pct}% · осталось ${dur(e - now.min)}</div>`;
+          progress = `<div class="track"><div class="fill" style="width:${pct}%"></div></div>`;
         } else if (!nextMarked) {  // ближайшая следующая пара
           nextMarked = true;
           cls = "next";
