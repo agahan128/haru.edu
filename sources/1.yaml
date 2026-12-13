@@ -1,0 +1,110 @@
+# Расписание группы БУЭ-1-26, импортировано из PDF.
+# Можно править вручную и загрузить снова через /upload.
+group: БУЭ-1-26
+days:
+  monday:
+  - pair: 2
+    time: 10:00-11:30
+    subject: Информатика
+    room: '408'
+    teacher: Литвак Е.Г.
+  - pair: 3
+    time: 11:40-13:10
+    subject: Литература
+    room: 02\1
+    teacher: Абдыраимова Г.Т.
+  - pair: 4
+    time: 13:30-15:00
+    subject: Физическая культура
+    room: с\з
+    teacher: Грибанова Т.С.
+  - pair: 5
+    time: 15:10-16:40
+    subject: Математика
+    room: '107'
+    teacher: Ургазиев А.Б.
+  tuesday:
+  - pair: 2
+    time: 10:00-11:30
+    subject: Математика
+    room: 101\1
+    teacher: Ургазиев А.Б.
+  - pair: 3
+    time: 11:40-13:10
+    subject: Математика
+    room: 101\1
+    teacher: Ургазиев А.Б.
+  - pair: 4
+    time: 13:30-15:00
+    subject: Биология
+    room: 101\1
+    teacher: Осмонова М.А.
+  - pair: 5
+    time: 15:10-16:40
+    subject: БЖД
+    room: 101\1
+    teacher: Феоктистова Е.Н.
+  wednesday:
+  - pair: 1
+    time: 08:20-09:50
+    subject: Введение в профессию
+    room: 101\1
+    teacher: Гусева Ю.В.
+  - pair: 2
+    time: 10:00-11:30
+    subject: Биология
+    room: 101\1
+    teacher: Осмонова М.А.
+  - pair: 3
+    time: 11:40-13:10
+    subject: Мировая история
+    room: 101\1
+    teacher: Борсунбаев М.К.
+  - pair: 4
+    time: 13:30-15:00
+    subject: Математика
+    room: 101\1
+    teacher: Ургазиев А.Б.
+  thursday:
+  - pair: 1
+    time: 08:20-09:50
+    subject: Человек и общество
+    room: 101\1
+    teacher: Каримов Д.Б.
+  - pair: 2
+    time: 10:00-11:30
+    subject: Иностранный язык
+    room: 02\1
+    teacher: Степаненко М.В.
+  - pair: 3
+    time: 11:40-13:10
+    subject: Биология
+    room: 02\1
+    teacher: Осмонова М.А.
+  friday:
+  - pair: 4
+    time: 13:30-15:00
+    subject: Кыргызская литература
+    room: 101\1
+    teacher: Чандыбаева Н.И.
+  saturday:
+  - pair: 1
+    time: 08:00-09:30
+    subject: Кыргыз жараны
+    room: 101\1
+    teacher: Турдумамбетов А.Ш.
+  - pair: 2
+    time: 09:40-11:10
+    subject: Кыргызский язык
+    room: '101'
+    teacher: Мамытова Р.А.
+  - pair: 3
+    time: 11:20-12:50
+    subject: Химия
+    room: '101'
+    teacher: Карынбаева Э.А.
+  - pair: 4
+    time: 13:00-14:30
+    subject: Химия
+    room: '101'
+    teacher: Карынбаева Э.А.

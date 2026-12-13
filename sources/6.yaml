@@ -1,0 +1,135 @@
+# Расписание группы ЮР-26, импортировано из PDF.
+# Можно править вручную и загрузить снова через /upload.
+group: ЮР-26
+days:
+  monday:
+  - pair: 2
+    time: 10:00-11:30
+    subject: Литература
+    room: '101'
+    teacher: Степанова О.Н.
+  - pair: 3
+    time: 11:40-13:10
+    subject: История России
+    room: '101'
+    teacher: Маткаримова М.Ю.
+  - pair: 4
+    time: 13:30-15:00
+    subject: История России
+    room: '107'
+    teacher: Маткаримова М.Ю.
+  tuesday:
+  - pair: 2
+    time: 10:00-11:30
+    subject: Физическая культура
+    room: с\з
+    teacher: Грибанова Т.С.
+  - pair: 3
+    time: 11:40-13:10
+    subject: Биология
+    room: '105'
+    teacher: Осмонова М.А.
+  - pair: 4
+    time: 13:30-15:00
+    subject: Физика. Астрономия
+    room: П2\3
+    teacher: Маратов Р.И.
+  - pair: 5
+    time: 15:10-16:40
+    subject: Физика. Астрономия
+    room: П2\3
+    teacher: Маратов Р.И.
+  wednesday:
+  - pair: 1
+    time: 08:20-09:50
+    subject: Человек и общество
+    room: '108'
+    teacher: Каримов Д.Б.
+  - pair: 2
+    time: 10:00-11:30
+    subject: Иностранный язык
+    room: '105'
+    teacher: Степаненко М.В.
+  - pair: 3
+    time: 11:40-13:10
+    subject: География
+    room: '105'
+    teacher: Бакирова Ч.Б.
+  - pair: 4
+    time: 13:30-15:00
+    subject: Информатика
+    room: '408'
+    teacher: Литвак Е.Г.
+  - pair: 5
+    time: 15:10-16:40
+    subject: Мировая история
+    room: '107'
+    teacher: Борсунбаев М.К.
+  thursday:
+  - pair: 3
+    time: 11:40-13:10
+    subject: БЖД
+    room: '105'
+    teacher: Феоктистова Е.Н.
+  - pair: 4
+    time: 13:30-15:00
+    subject: Биология
+    room: 02\1
+    teacher: Осмонова М.А.
+  - pair: 5
+    time: 15:10-16:40
+    subject: Математика
+    room: '107'
+    teacher: Турдалиева А.К.
+  - pair: 6
+    time: 16:50-18:20
+    subject: Математика
+    room: '107'
+    teacher: Турдалиева А.К.
+  friday:
+  - pair: 1
+    time: 08:20-09:50
+    subject: История России
+    room: 101\1
+    teacher: Маткаримова М.Ю.
+  - pair: 2
+    time: 10:00-11:30
+    subject: Биология
+    room: 101\1
+    teacher: Осмонова М.А.
+  - pair: 3
+    time: 11:40-13:10
+    subject: Кыргызская литература
+    room: 101\1
+    teacher: Чандыбаева Н.И.
+  - pair: 4
+    time: 13:30-15:00
+    subject: БЖД
+    room: '104'
+    teacher: Феоктистова Е.Н.
+  saturday:
+  - pair: 1
+    time: 08:00-09:30
+    subject: Кыргыз жараны
+    room: 101\1
+    teacher: Турдумамбетов А.Ш.
+  - pair: 2
+    time: 09:40-11:10
+    subject: Математика
+    room: '108'
+    teacher: Турдалиева А.К.
+  - pair: 3
+    time: 11:20-12:50
+    subject: Кыргызский язык
+    room: '108'
+    teacher: Мамытова Р.А.
+  - pair: 4
+    time: 13:00-14:30
+    subject: География
+    room: '108'
+    teacher: Бакирова Ч.Б.
+  - pair: 5
+    time: 14:40-16:10
+    subject: География
+    room: '108'
+    teacher: Бакирова Ч.Б.

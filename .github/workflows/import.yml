@@ -1,0 +1,35 @@
+name: Расписания с Google Диска
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: import
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tools/requirements.txt
+      - run: pip install -r tools/requirements.txt
+      - name: Импорт
+        env:
+          HARU_URL: ${{ secrets.HARU_URL }}
+          HARU_KEY: ${{ secrets.HARU_KEY }}
+        run: |
+          git config user.name "haru.edu bot"
+          git config user.email "haru-bot@users.noreply.github.com"
+          python tools/cloud_import.py
+      - name: Не дать GitHub выключить расписание (60 дней без коммитов)
+        run: |
+          if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt 3456000 ]; then
+            git commit --allow-empty -m "keepalive" && git push
+          fi
