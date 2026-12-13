@@ -228,6 +228,9 @@
   function setGroup(g) {
     group = g;
     localStorage.setItem("haru.group", g.id);
+    // в воскресенье без пар сразу показываем понедельник
+    const today = nowLocal().iso;
+    if (selDate === today && wd(today) === 6 && !lessonsOn(g, today).length) selDate = addDays(today, 1);
   }
   function haptic(kind) {
     try { if (inTg) kind === "select" ? tg.HapticFeedback.selectionChanged() : tg.HapticFeedback.impactOccurred("light"); } catch (e) {}
@@ -386,12 +389,9 @@
     .then(r => r.json())
     .then(d => {
       DATA = d;
+      selDate = nowLocal().iso;
       group = pickInitialGroup();
       if (group) setGroup(group);
-      const now = nowLocal();
-      selDate = now.iso;
-      // в воскресенье без пар сразу показываем понедельник
-      if (group && wd(selDate) === 6 && !lessonsOn(group, selDate).length) selDate = addDays(selDate, 1);
       render();
       setInterval(() => { if (group) render(); }, 30000);
     })
