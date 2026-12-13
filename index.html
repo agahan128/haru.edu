@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>haru.edu</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-secondary-bg-color, #f1f2f6);
+    --card: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #ffffff));
+    --text: var(--tg-theme-text-color, #14161a);
+    --hint: var(--tg-theme-hint-color, #8b919b);
+    --accent: var(--tg-theme-button-color, #3478f6);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --link: var(--tg-theme-accent-text-color, var(--tg-theme-link-color, #3478f6));
+    --sep: var(--tg-theme-section-separator-color, rgba(128, 128, 128, .16));
+    --radius: 16px;
+  }
+  @media (prefers-color-scheme: dark) {
+    html:not(.in-tg) {
+      --bg: #0f1115; --card: #1a1d23; --text: #eef0f3; --hint: #8b919b;
+      --accent: #4c8dff; --link: #6ea2ff; --sep: rgba(255, 255, 255, .08);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    min-height: 100vh; padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing: antialiased; user-select: none;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+  /* ---------- шапка */
+  .top {
+    position: sticky; top: 0; z-index: 5; background: var(--bg);
+    padding: 12px 14px 8px;
+  }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .brand { font-weight: 700; font-size: 13px; letter-spacing: .2px; color: var(--hint); }
+  .brand b { color: var(--text); }
+  .spacer { flex: 1; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px;
+    border-radius: 17px; background: var(--card); font-weight: 600; font-size: 15px;
+  }
+  .chip .caret { width: 8px; height: 8px; border-right: 2px solid var(--hint); border-bottom: 2px solid var(--hint);
+    transform: rotate(45deg) translateY(-2px); margin-left: 2px; }
+  .chip.pdf { color: var(--link); font-size: 14px; }
+  .group-row { margin-top: 10px; }
+
+  /* ---------- неделя */
+  .weeknav { margin-top: 12px; }
+  .weeknav .label { flex: 1; text-align: center; font-size: 13px; color: var(--hint); }
+  .weeknav .label b { color: var(--text); font-weight: 600; }
+  .arrow { width: 34px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: var(--link); font-size: 20px; }
+  .days { display: flex; gap: 6px; margin-top: 8px; }
+  .day {
+    flex: 1; min-width: 0; padding: 7px 0 8px; border-radius: 12px; background: var(--card);
+    display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative;
+    transition: background .15s, color .15s;
+  }
+  .day .dw { font-size: 11px; color: var(--hint); text-transform: uppercase; letter-spacing: .3px; }
+  .day .dn { font-size: 17px; font-weight: 600; }
+  .day .cnt { font-size: 10px; color: var(--hint); height: 12px; }
+  .day.empty .dn { color: var(--hint); font-weight: 500; }
+  .day.today::after {
+    content: ""; position: absolute; top: 5px; right: 7px; width: 6px; height: 6px;
+    border-radius: 50%; background: var(--accent);
+  }
+  .day.sel { background: var(--accent); color: var(--accent-text); }
+  .day.sel .dw, .day.sel .cnt, .day.sel .dn { color: var(--accent-text); }
+  .day.sel.today::after { background: var(--accent-text); }
+
+  /* ---------- день */
+  main { padding: 4px 14px 0; }
+  .dayhead { margin: 14px 4px 10px; }
+  .dayhead h1 { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 700; }
+  .dayhead .sub { margin-top: 3px; color: var(--hint); font-size: 14px; }
+
+  .card {
+    background: var(--card); border-radius: var(--radius); padding: 13px 14px; margin-bottom: 10px;
+    display: flex; gap: 12px; position: relative; overflow: hidden;
+  }
+  .card .time { width: 50px; flex: none; text-align: left; }
+  .card .time .s { font-weight: 700; font-size: 16px; }
+  .card .time .e { color: var(--hint); font-size: 13px; margin-top: 2px; }
+  .card .num { margin-top: 8px; display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px;
+    border-radius: 11px; background: var(--bg); color: var(--hint); font-size: 12px; font-weight: 600; }
+  .card .body { flex: 1; min-width: 0; border-left: 1px solid var(--sep); padding-left: 12px; }
+  .card .subj { font-weight: 600; font-size: 16px; line-height: 1.25; }
+  .card .kind { color: var(--hint); font-size: 13px; margin-top: 1px; }
+  .card .meta { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 8px; align-items: center; }
+  .room { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 8px;
+    background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--link); font-weight: 700; font-size: 14px; }
+  .teacher { color: var(--hint); font-size: 13px; }
+  .note { margin-top: 6px; font-size: 13px; color: var(--hint); }
+  .status { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase;
+    padding: 2px 7px; border-radius: 6px; margin-bottom: 5px; }
+  .card.now { box-shadow: inset 0 0 0 2px var(--accent); }
+  .card.now .status { background: var(--accent); color: var(--accent-text); }
+  .card.next .status { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--link); }
+  .card.past { opacity: .5; }
+  .card .progress { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--accent); border-radius: 0 2px 2px 0; }
+
+  .gap { display: flex; align-items: center; gap: 8px; color: var(--hint); font-size: 13px; margin: -2px 4px 10px; }
+  .gap::before, .gap::after { content: ""; flex: 1; height: 1px; background: var(--sep); }
+
+  .empty-day { text-align: center; padding: 44px 20px; color: var(--hint); }
+  .empty-day .big { font-size: 46px; }
+  .empty-day .t { margin-top: 8px; font-size: 17px; color: var(--text); font-weight: 600; }
+
+  .foot { text-align: center; color: var(--hint); font-size: 12px; margin-top: 18px; }
+
+  /* ---------- выбор группы */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, .35); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--card);
+    border-radius: 18px 18px 0 0; padding: 10px 14px calc(18px + env(safe-area-inset-bottom));
+    transform: translateY(105%); transition: transform .25s ease; max-height: 80vh; overflow: auto;
+  }
+  .open .sheet-bg { opacity: 1; pointer-events: auto; }
+  .open .sheet { transform: none; }
+  .sheet .grip { width: 36px; height: 4px; border-radius: 2px; background: var(--sep); margin: 0 auto 12px; }
+  .sheet h2 { margin: 0 4px 12px; font-size: 17px; }
+  .glist { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .gbtn { padding: 13px 4px; border-radius: 12px; background: var(--bg); font-weight: 600; text-align: center; }
+  .gbtn.sel { background: var(--accent); color: var(--accent-text); }
+
+  .welcome { padding: 40px 18px; text-align: center; }
+  .welcome .logo { font-size: 28px; font-weight: 800; letter-spacing: -.5px; }
+  .welcome .logo span { color: var(--accent); }
+  .welcome p { color: var(--hint); margin: 8px 0 22px; }
+
+  .loading { padding: 80px 0; text-align: center; color: var(--hint); }
+  .fade { animation: fade .18s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<div id="app"><div class="loading">Загрузка...</div></div>
+
+<div id="sheetWrap">
+  <div class="sheet-bg" id="sheetBg"></div>
+  <div class="sheet" id="sheet">
+    <div class="grip"></div>
+    <h2>Выбери группу</h2>
+    <div class="glist" id="glist"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const inTg = !!(tg && tg.initData !== undefined && tg.platform && tg.platform !== "unknown");
+  if (inTg) {
+    document.documentElement.classList.add("in-tg");
+    tg.ready();
+    tg.expand();
+    try { tg.setHeaderColor("secondary_bg_color"); tg.setBackgroundColor("secondary_bg_color"); } catch (e) {}
+  }
+
+  const DAY_SHORT = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+  const DAY_FULL = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];
+  const MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+
+  let DATA = null, group = null, selDate = null;
+
+  // ---------- даты (без часовых поясов браузера: всё считаем в поясе колледжа)
+  const toD = iso => new Date(iso + "T00:00:00Z");
+  const toIso = d => d.toISOString().slice(0, 10);
+  const addDays = (iso, n) => { const d = toD(iso); d.setUTCDate(d.getUTCDate() + n); return toIso(d); };
+  const wd = iso => (toD(iso).getUTCDay() + 6) % 7;       // 0 = понедельник
+  const monday = iso => addDays(iso, -wd(iso));
+  const dnum = iso => toD(iso).getUTCDate();
+  const mins = hm => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
+
+  function nowLocal() {
+    // ?now=2026-12-14T10:30 - подставить время для проверки (только для отладки)
+    const fake = new URLSearchParams(location.search).get("now");
+    if (fake) return { iso: fake.slice(0, 10), min: mins(fake.slice(11, 16)) };
+    const f = new Intl.DateTimeFormat("en-CA", { timeZone: DATA.tz, year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    const p = Object.fromEntries(f.formatToParts(new Date()).map(x => [x.type, x.value]));
+    return { iso: `${p.year}-${p.month}-${p.day}`, min: Number(p.hour) * 60 + Number(p.minute) };
+  }
+
+  function plural(n, one, few, many) {
+    const a = n % 10, b = n % 100;
+    if (a === 1 && b !== 11) return `${n} ${one}`;
+    if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return `${n} ${few}`;
+    return `${n} ${many}`;
+  }
+  const pairs = n => plural(n, "пара", "пары", "пар");
+  function dur(m) {
+    const h = Math.floor(m / 60), r = m % 60;
+    return (h ? `${h} ч` : "") + (h && r ? " " : "") + (r ? `${r} мин` : "");
+  }
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // ---------- расписание
+  function weekNo(g, iso) {
+    if (!g.semester_start) return null;
+    return Math.floor((toD(iso) - toD(monday(g.semester_start))) / 864e5 / 7) + 1;
+  }
+  function onWeek(l, n) {
+    if (!l.weeks || l.weeks === "all" || n === null) return true;
+    if (l.weeks === "odd") return n % 2 === 1;
+    if (l.weeks === "even") return n % 2 === 0;
+    return l.weeks.includes(n);
+  }
+  function lessonsOn(g, iso) {
+    if (g.overrides && g.overrides[iso]) return g.overrides[iso];
+    const n = weekNo(g, iso);
+    return (g.days[wd(iso)] || []).filter(l => onWeek(l, n));
+  }
+
+  // ---------- состояние
+  function pickInitialGroup() {
+    const sp = (inTg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
+    const qs = new URLSearchParams(location.search).get("g");
+    const fromLink = (sp.match(/^g(\d+)$/) || [])[1] || qs;
+    const saved = localStorage.getItem("haru.group");
+    const id = fromLink || saved;
+    return DATA.groups.find(g => String(g.id) === String(id)) || null;
+  }
+  function setGroup(g) {
+    group = g;
+    localStorage.setItem("haru.group", g.id);
+  }
+  function haptic(kind) {
+    try { if (inTg) kind === "select" ? tg.HapticFeedback.selectionChanged() : tg.HapticFeedback.impactOccurred("light"); } catch (e) {}
+  }
+
+  // ---------- отрисовка
+  function render() {
+    const app = document.getElementById("app");
+    if (!group) {
+      app.innerHTML = `<div class="welcome fade"><div class="logo">haru<span>.edu</span></div>
+        <p>Расписание пар твоей группы</p></div>`;
+      openSheet(true);
+      return;
+    }
+    const now = nowLocal();
+    const mon = monday(selDate);
+    const n = weekNo(group, selDate);
+    const sun = addDays(mon, 6);
+    const showSun = lessonsOn(group, sun).length > 0;
+
+    let days = "";
+    for (let i = 0; i < (showSun ? 7 : 6); i++) {
+      const iso = addDays(mon, i), cnt = lessonsOn(group, iso).length;
+      days += `<button class="day${iso === selDate ? " sel" : ""}${iso === now.iso ? " today" : ""}${cnt ? "" : " empty"}" data-d="${iso}">
+        <span class="dw">${DAY_SHORT[i]}</span><span class="dn">${dnum(iso)}</span>
+        <span class="cnt">${cnt ? pairs(cnt).replace(/ пар.*/, "") + " п." : ""}</span></button>`;
+    }
+    const weekLabel = `<b>${dnum(mon)} ${toD(mon).getUTCMonth() === toD(sun).getUTCMonth() ? "" : MONTHS[toD(mon).getUTCMonth()] + " "}- ${dnum(sun)} ${MONTHS[toD(sun).getUTCMonth()]}</b>`
+      + (n !== null ? ` · неделя ${n}, ${n % 2 ? "нечётная" : "чётная"}` : "");
+
+    app.innerHTML = `
+      <div class="top">
+        <div class="row"><div class="brand"><b>haru</b>.edu</div></div>
+        <div class="row group-row">
+          <button class="chip" id="groupBtn">${esc(group.name)}<span class="caret"></span></button>
+          <span class="spacer"></span>
+          ${group.pdf ? `<button class="chip pdf" id="pdfBtn">📄 PDF</button>` : ""}
+        </div>
+        <div class="row weeknav">
+          <button class="arrow" id="prevW" aria-label="Предыдущая неделя">‹</button>
+          <div class="label">${weekLabel}</div>
+          <button class="arrow" id="nextW" aria-label="Следующая неделя">›</button>
+        </div>
+        <div class="days">${days}</div>
+      </div>
+      <main id="main" class="fade">${renderDay(selDate, now)}</main>`;
+
+    document.getElementById("groupBtn").onclick = () => openSheet(false);
+    const pdf = document.getElementById("pdfBtn");
+    if (pdf) pdf.onclick = openPdf;
+    document.getElementById("prevW").onclick = () => go(addDays(selDate, -7), "impact");
+    document.getElementById("nextW").onclick = () => go(addDays(selDate, 7), "impact");
+    app.querySelectorAll(".day").forEach(b => b.onclick = () => go(b.dataset.d, "select"));
+  }
+
+  function renderDay(iso, now) {
+    const ls = lessonsOn(group, iso);
+    const title = `${DAY_FULL[wd(iso)]}, ${dnum(iso)} ${MONTHS[toD(iso).getUTCMonth()]}`;
+    const rel = iso === now.iso ? "Сегодня · " : iso === addDays(now.iso, 1) ? "Завтра · " : "";
+    if (!ls.length) {
+      return `<div class="dayhead"><h1>${title}</h1><div class="sub">${rel}выходной</div></div>
+        <div class="empty-day"><div class="big">🎉</div><div class="t">Пар нет</div><div>Можно отдыхать</div></div>${foot()}`;
+    }
+    const isToday = iso === now.iso;
+    let html = `<div class="dayhead"><h1>${title}</h1>
+      <div class="sub">${rel}${pairs(ls.length)}, с ${ls[0].s} до ${ls[ls.length - 1].e}</div></div>`;
+    let nextMarked = false;
+    ls.forEach((l, i) => {
+      if (i) {
+        const gap = mins(l.s) - mins(ls[i - 1].e);
+        if (gap >= 30) html += `<div class="gap">☕ окно ${dur(gap)}</div>`;
+      }
+      const s = mins(l.s), e = mins(l.e);
+      let cls = "", badge = "", progress = "";
+      if (isToday) {
+        if (now.min >= e) cls = "past";
+        else if (now.min >= s) {
+          cls = "now";
+          badge = `<div class="status">Идёт · осталось ${dur(e - now.min)}</div>`;
+          progress = `<div class="progress" style="width:${Math.round((now.min - s) / (e - s) * 100)}%"></div>`;
+        } else if (!nextMarked) {  // ближайшая следующая пара
+          nextMarked = true;
+          cls = "next";
+          badge = `<div class="status">Далее · через ${dur(s - now.min)}</div>`;
+        }
+      }
+      html += `<div class="card ${cls}">
+        <div class="time"><div class="s">${l.s}</div><div class="e">${l.e}</div>${l.n ? `<div class="num">${l.n}</div>` : ""}</div>
+        <div class="body">${badge}
+          <div class="subj">${esc(l.subj)}</div>
+          ${l.kind ? `<div class="kind">${esc(l.kind)}</div>` : ""}
+          <div class="meta">
+            ${l.room ? `<span class="room">каб. ${esc(l.room)}</span>` : ""}
+            ${l.teacher ? `<span class="teacher">${esc(l.teacher)}</span>` : ""}
+          </div>
+          ${l.note ? `<div class="note">📝 ${esc(l.note)}</div>` : ""}
+        </div>${progress}</div>`;
+    });
+    return html + foot();
+  }
+  const foot = () => `<div class="foot">Обновлено ${esc(DATA.updated_text)}</div>`;
+
+  function go(iso, kind) {
+    if (iso === selDate) return;
+    selDate = iso;
+    haptic(kind);
+    render();
+  }
+
+  function openPdf() {
+    const url = new URL(group.pdf, location.href).href;
+    haptic("impact");
+    if (inTg) tg.openLink(url); else window.open(url, "_blank");
+  }
+
+  // ---------- выбор группы
+  function openSheet(forced) {
+    const list = document.getElementById("glist");
+    list.innerHTML = DATA.groups.map(g =>
+      `<button class="gbtn${group && g.id === group.id ? " sel" : ""}" data-id="${g.id}">${esc(g.name)}</button>`).join("");
+    list.querySelectorAll(".gbtn").forEach(b => b.onclick = () => {
+      setGroup(DATA.groups.find(g => String(g.id) === b.dataset.id));
+      haptic("impact");
+      closeSheet();
+      render();
+    });
+    document.getElementById("sheetWrap").classList.add("open");
+    document.getElementById("sheetBg").onclick = forced ? null : closeSheet;
+    if (inTg && !forced) { tg.BackButton.show(); tg.BackButton.onClick(closeSheet); }
+  }
+  function closeSheet() {
+    document.getElementById("sheetWrap").classList.remove("open");
+    if (inTg) { tg.BackButton.offClick(closeSheet); tg.BackButton.hide(); }
+  }
+
+  // ---------- свайп по дням
+  let tx = null, ty = null;
+  document.addEventListener("touchstart", e => {
+    if (document.getElementById("sheetWrap").classList.contains("open")) return;
+    tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener("touchend", e => {
+    if (tx === null || !group) return;
+    const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    tx = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      let iso = addDays(selDate, dx < 0 ? 1 : -1);
+      // пропускаем воскресенье, если в нём нет пар
+      if (wd(iso) === 6 && !lessonsOn(group, iso).length) iso = addDays(iso, dx < 0 ? 1 : -1);
+      go(iso, "select");
+    }
+  }, { passive: true });
+
+  // ---------- старт
+  fetch("data.json?t=" + Date.now(), { cache: "no-store" })
+    .then(r => r.json())
+    .then(d => {
+      DATA = d;
+      group = pickInitialGroup();
+      if (group) setGroup(group);
+      const now = nowLocal();
+      selDate = now.iso;
+      // в воскресенье без пар сразу показываем понедельник
+      if (group && wd(selDate) === 6 && !lessonsOn(group, selDate).length) selDate = addDays(selDate, 1);
+      render();
+      setInterval(() => { if (group) render(); }, 30000);
+    })
+    .catch(() => {
+      document.getElementById("app").innerHTML = `<div class="loading">Не удалось загрузить расписание.<br>Проверь интернет и открой ещё раз.</div>`;
+    });
+})();
+</script>
+</body>
+</html>
