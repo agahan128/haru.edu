@@ -7,7 +7,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   /* Тёплая палитра: кремовый фон, терракотовый акцент, мягкие рамки.
-     Цвета свои, тема Telegram не используется; светлая/тёмная берётся из Telegram или системы. */
+     Цвета свои, тема Telegram не используется. Светлая/тёмная: выбор в шапке (Авто = как в Telegram или системе). */
   :root {
     --bg: #f5f4ee;
     --card: #fbfaf6;
@@ -58,6 +58,11 @@
   .brand b { color: var(--text); font-weight: 600; }
   .brand .dot { color: var(--accent); }
   .spacer { flex: 1; }
+  /* ---------- переключатель темы */
+  .theme { display: flex; padding: 2px; border-radius: 10px; background: var(--chip); border: 1px solid var(--border); }
+  .theme button { height: 26px; min-width: 30px; padding: 0 8px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    color: var(--hint); display: grid; place-items: center; transition: background .15s, color .15s; }
+  .theme button.on { background: var(--raised); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
   .chip {
     display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px;
     border-radius: 17px; background: var(--card); border: 1px solid var(--border); font-weight: 600; font-size: 15px;
@@ -188,14 +193,29 @@
 (() => {
   const tg = window.Telegram && window.Telegram.WebApp;
   const inTg = !!(tg && tg.initData !== undefined && tg.platform && tg.platform !== "unknown");
+  const THEMES = [["auto", "Авто"], ["light", "☀️"], ["dark", "🌙"]];
+  let themeMode = new URLSearchParams(location.search).get("theme") || localStorage.getItem("haru.theme") || "auto";
   function applyTheme() {
-    const dark = inTg ? tg.colorScheme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    const sysDark = inTg ? tg.colorScheme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    const dark = themeMode === "auto" ? sysDark : themeMode === "dark";
     document.documentElement.classList.toggle("dark", dark);
     if (inTg) {
       const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
       try { tg.setHeaderColor(bg); tg.setBackgroundColor(bg); tg.setBottomBarColor && tg.setBottomBarColor(bg); } catch (e) {}
     }
   }
+  function setTheme(mode) {
+    themeMode = mode;
+    localStorage.setItem("haru.theme", mode);
+    applyTheme();
+    document.querySelectorAll(".theme button").forEach(b => b.classList.toggle("on", b.dataset.t === mode));
+  }
+  const themeSwitch = () => `<div class="theme" role="group" aria-label="Тема">${THEMES.map(([k, t]) =>
+    `<button data-t="${k}" class="${k === themeMode ? "on" : ""}" aria-label="${{ auto: "Как в системе", light: "Светлая", dark: "Тёмная" }[k]}">${t}</button>`).join("")}</div>`;
+  document.addEventListener("click", e => {
+    const b = e.target.closest(".theme button");
+    if (b && b.dataset.t !== themeMode) { setTheme(b.dataset.t); haptic("select"); }
+  });
   if (inTg) {
     tg.ready();
     tg.expand();
@@ -285,7 +305,7 @@
     const app = document.getElementById("app");
     if (!group) {
       app.innerHTML = `<div class="welcome fade"><div class="logo">haru<span>.edu</span></div>
-        <p>Расписание пар твоей группы</p></div>`;
+        <p>Расписание пар твоей группы</p><div class="row" style="justify-content:center">${themeSwitch()}</div></div>`;
       openSheet(true);
       return;
     }
@@ -307,7 +327,7 @@
 
     app.innerHTML = `
       <div class="top">
-        <div class="row"><div class="brand"><b>haru</b><span class="dot">.</span>edu</div></div>
+        <div class="row"><div class="brand"><b>haru</b><span class="dot">.</span>edu</div><span class="spacer"></span>${themeSwitch()}</div>
         <div class="row group-row">
           <button class="chip" id="groupBtn">${esc(group.name)}<span class="caret"></span></button>
           <span class="spacer"></span>
