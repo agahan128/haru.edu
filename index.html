@@ -196,6 +196,9 @@
   .box { padding: 12px 14px; margin-bottom: 8px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); }
   .box b { display: block; } .box span { color: var(--hint); font-size: 13px; overflow-wrap: anywhere; }
   .box .acts { display: flex; gap: 18px; margin-top: 8px; } .box .acts button { padding: 6px 0; color: var(--link); font-size: 14px; } .box .acts .del { color: var(--red); }
+  .phone { display: block; width: 100%; margin-top: 5px; padding: 12px 14px; min-height: 48px; border-radius: 12px; border: 1.5px dashed var(--accent);
+    background: var(--raised); color: var(--link); font-size: 16px; text-align: left; }
+  .phone:disabled { border: 1px solid var(--border); color: var(--text); opacity: 1; }
   .quiet { display: block; margin: 22px auto 0; padding: 10px 14px; color: var(--hint); font-size: 14px; }
   .adm h1 { margin: 14px 4px 4px; font-size: 22px; }
   .adm .sub { margin: 0 4px 14px; color: var(--hint); font-size: 14px; }
@@ -488,7 +491,7 @@
     screen = "role";
     document.getElementById("app").innerHTML = `<div class="roles fade"><div class="logo">haru<span>.edu</span></div><p>Расписание Колледжа КРСУ. Кто ты?</p>
       <button class="role" id="rStudent"><i>🎓</i><div><b>Студент</b><span>Смотреть расписание своей группы</span></div></button>
-      <button class="role" id="rStaff"><i>💼</i><div><b>Админ</b><span>Загружать расписание</span></div></button></div>`;
+      <button class="role" id="rStaff"><i>💼</i><div><b>Админ</b><span>Загружать расписание, нужен аккаунт</span></div></button></div>`;
     document.getElementById("rStudent").onclick = () => { setRole("student"); haptic("impact"); showSchedule(); };
     document.getElementById("rStaff").onclick = () => { haptic("impact"); openStaff(); };
   }
@@ -501,15 +504,18 @@
     loadAdmin();
     clearInterval(adminTimer); adminTimer = setInterval(loadAdmin, 20000);
   }
-  // step: "" - просим номер, new - придумать логин и пароль (первый вход), login - ввести свои
+  // step: "" - только поле номера, new - регистрация (номер есть в списке, аккаунта ещё нет), login - аккаунт уже есть
+  let myPhone = "";
   function showLogin(err, step = "") {
     screen = "login"; clearInterval(adminTimer);
     const isNew = step === "new";
-    shell(`<h1>${isNew ? "Придумай логин и пароль" : "Вход для админа"}</h1>
-      <div class="sub">${isNew ? "Номер подтверждён. Запомни их: пригодятся, если сменишь телефон." : step ? "Номер подтверждён. Введи свой логин и пароль." : "Подтверди свой номер, и haru тебя узнает. Это нужно один раз."}</div>
-      <form id="lf">${step ? `<label class="field">Логин<input id="lLogin" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30" required></label>
-      <label class="field">Пароль${isNew ? ", от 8 символов" : ""}<input id="lPass" name="password" type="${isNew ? "text" : "password"}" autocomplete="${isNew ? "new" : "current"}-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>` : ""}
-      <button class="primary" id="lGo">${isNew ? "Готово" : step ? "Войти" : "📱 Дать свой номер"}</button><div class="msg err" id="lErr" role="alert">${esc(err || "")}</div></form>`, "‹ Назад");
+    shell(`<h1>${step === "login" ? "Вход" : "Регистрация"}</h1>
+      <div class="sub">${isNew ? "Теперь придумай логин и пароль." : step ? "Аккаунт уже есть. Введи свой логин и пароль." : "Нажми на поле и поделись своим номером."}</div>
+      <form id="lf"><div class="field">Номер телефона<button type="button" class="phone" id="lPhone"${step ? " disabled" : ""}>${step ? "+" + esc(myPhone) + " ✓" : "Нажми, чтобы поделиться"}</button></div>
+      ${step ? `<label class="field">Логин<input id="lLogin" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30" required></label>
+      <label class="field">Пароль${isNew ? ", от 8 символов" : ""}<input id="lPass" name="password" type="${isNew ? "text" : "password"}" autocomplete="${isNew ? "new" : "current"}-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+      <button class="primary" id="lGo">${isNew ? "Создать аккаунт" : "Войти"}</button>` : ""}<div class="msg err" id="lErr" role="alert">${esc(err || "")}</div></form>`, "‹ Назад");
+    if (!step) document.getElementById("lPhone").onclick = () => doLogin("");
     if (!err && !step) api({ do: "me" }).then(d => {   // уже входил раньше: второй раз ничего не спрашиваем
       if (d.admin && screen === "login") { setRole("staff"); adminData = d; openStaff(); }
     }).catch(() => {});
@@ -517,7 +523,7 @@
   }
   const askPhone = () => new Promise(ok => { try { tg.requestContact(r => ok(!!r)); } catch (e) { ok(false); } });
   async function doLogin(step) {
-    const form = document.getElementById("lf"), go = document.getElementById("lGo"), label = go.textContent, err = document.getElementById("lErr");
+    const form = document.getElementById("lf"), go = document.getElementById(step ? "lGo" : "lPhone"), label = go.textContent, err = document.getElementById("lErr");
     const req = { do: "login" };
     if (step) { req.login = document.getElementById("lLogin").value; req.pass = document.getElementById("lPass").value; }
     go.disabled = true; go.textContent = "Проверяю..."; err.textContent = "";
@@ -532,6 +538,7 @@
     } catch (e) { d = { error: "Нет связи. Проверь интернет." }; }
     if (screen !== "login" || !form.isConnected) return;
     if (d.admin) { setRole("staff"); adminData = d; haptic("impact"); return openStaff(); }
+    if (d.phone) myPhone = d.phone;
     if (d.step && d.step !== step) return showLogin(d.error, d.step);
     go.disabled = false; go.textContent = label; err.textContent = d.error || "Не получилось войти.";
   }
