@@ -198,6 +198,24 @@
   .box .acts { display: flex; gap: 18px; margin-top: 8px; } .box .acts button { padding: 6px 0; color: var(--link); font-size: 14px; } .box .acts .del { color: var(--red); }
   .share { display: none; width: 100%; margin-top: 8px; padding: 11px 14px; border-radius: 12px; background: var(--chip); color: var(--link); font-weight: 600; font-size: 15px; text-align: left; }
   .share.on { display: block; }
+  .box.look { margin-top: 12px; border-color: var(--accent); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .stats div { padding: 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); }
+  .stats b { display: block; font-size: 24px; line-height: 1.1; } .stats span { color: var(--hint); font-size: 13px; }
+  .stats .warn b { color: var(--red); }
+  .chat { display: flex; gap: 12px; align-items: center; padding: 12px; margin-bottom: 8px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); }
+  .chat .av { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 700; font-size: 15px; }
+  .chat .cb { min-width: 0; flex: 1; } .chat .cb b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; } .tags.wide { margin: 0 2px; }
+  .tag { padding: 2px 8px; border-radius: 8px; background: var(--chip); color: var(--text); font-size: 12px; line-height: 18px; }
+  .tag.grp { background: var(--accent); color: #fff; font-weight: 600; } .tag.off { color: var(--hint); }
+  .attach { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: var(--raised); border: 1px solid var(--border); }
+  .attach.add { color: var(--link); font-weight: 600; border-style: dashed; border-color: var(--accent); cursor: pointer; }
+  .attach .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; } .attach small { display: block; color: var(--hint); }
+  .attach button { padding: 6px 10px; color: var(--hint); font-size: 16px; }
+  .hstep { display: flex; gap: 12px; margin-bottom: 12px; }
+  .hstep .n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--chip); color: var(--link); font-weight: 700; }
+  .hstep p { margin: 3px 0 0; color: var(--hint); font-size: 14px; line-height: 1.4; }
   .quiet { display: block; margin: 22px auto 0; padding: 10px 14px; color: var(--hint); font-size: 14px; }
   .adm h1 { margin: 14px 4px 4px; font-size: 22px; }
   .adm .sub { margin: 0 4px 14px; color: var(--hint); font-size: 14px; }
@@ -237,7 +255,7 @@
 <script>
 (() => {
   // Telegram держит старую копию страницы. Если на сайте уже новая версия, открываем её (один раз на версию).
-  const VER = "8e56ec2de3";
+  const VER = "2e9700fb3b";
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(v => {
     v = v.trim();
     const u = new URL(location.href);
@@ -576,7 +594,6 @@
     if (adminBusy || screen !== "staff") return;
     if (!d.admin && !d.offline) { localStorage.removeItem("haru.role"); return showLogin("Нужно войти заново."); }
     adminData = d;
-    if (!d.own) tab = "files";
     if (tab === "files" || !document.getElementById("tabs")) renderAdmin();   // в других разделах не стираем то, что человек печатает
   }
   async function logout() {
@@ -602,18 +619,29 @@
     adminMsg = bad.length ? { t: "Не отправилось. " + bad.join("; "), c: "err" } : { t: sent > 1 ? "Файлы приняты. Напишу в чат, когда расписания обновятся." : "Файл принят. Напишу в чат, когда расписание обновится.", c: "ok" };
     if (screen === "staff") renderAdmin();
   }
-  // ---------- разделы главного админа
-  const TABS = { files: "Файлы", news: "Объявление", staff: "Админы", chats: "Чаты" };
+  // ---------- разделы админа. Вкладку «Админы» видит только главный.
+  const TABS = { files: "Файлы", news: "Объявление", chats: "Чаты", staff: "Админы" };
   let preview = false;   // главный админ смотрит экран обычного админа
-  let tab = "files", draft = { text: "", to: "all", priv: false }, nonce = "";
-  const tabsHtml = () => adminData && adminData.own ? `<div class="courses" id="tabs" role="group" aria-label="Раздел">${Object.keys(TABS).map(k =>
-    `<button class="${k === tab ? "on" : ""}" aria-pressed="${k === tab}" data-t="${k}">${TABS[k]}</button>`).join("")}</div>` : "";
+  let tab = "files", draft = { text: "", to: "all", priv: false, file: null }, nonce = "";
+  const BACK = "📅 Расписание";
+  // что показывать: в режиме просмотра главный админ видит то же, что обычный
+  function view() {
+    const d = adminData;
+    if (!d || !d.info || !(preview && d.owner)) return d;
+    return { ...d, owner: false, uploads: [], title: "Админ", info: { ...d.info, staff: undefined } };
+  }
+  const tabsHtml = d => `${preview ? `<div class="box look"><b>👀 Просмотр</b><span>Так приложение видит обычный админ. Кнопки здесь ничего не делают.</span><div class="acts"><button id="lookOff">Вернуться к себе</button></div></div>` : ""}
+    <div class="courses" id="tabs" role="group" aria-label="Раздел">${Object.keys(TABS).filter(k => k !== "staff" || d.owner).map(k =>
+    `<button class="${k === tab ? "on" : ""}" aria-pressed="${k === tab}" data-t="${k}">${TABS[k]}</button>`).join("")}</div>`;
   function bindTabs() {
-    document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { tab = b.dataset.t; adminMsg = null; haptic("select"); renderAdmin(); });
+    document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { tab = b.dataset.t; adminMsg = null; haptic("select"); renderAdmin(); window.scrollTo(0, 0); });
+    const off = document.getElementById("lookOff");
+    if (off) off.onclick = () => setPreview(false);
   }
   const confirmTg = t => new Promise(ok => { try { tg.showConfirm(t, ok); } catch (e) { ok(confirm(t)); } });
-  const dayRu = d => new Date(d + "T00:00:00Z").toLocaleString("ru", { timeZone: "UTC", day: "numeric", month: "long" });
-  async function ownerDo(body, okText) {
+  const onlyLook = () => { try { tg.showAlert("Это только просмотр. Вернись к себе, чтобы что-то сделать."); } catch (e) { } };
+  async function adminDo(body, okText) {
+    if (preview) { onlyLook(); return false; }
     if (adminBusy) return false;
     adminBusy = true;
     document.querySelectorAll("main button").forEach(b => b.disabled = true);
@@ -629,95 +657,141 @@
     if (screen === "staff") renderAdmin();
     return good;
   }
+  const groupOf = id => DATA.groups.find(g => g.id === +id);
   // сколько чатов получит объявление
-  function reach() {
-    const o = adminData.own, t = draft.to, hit = gid => {
+  function reach(o) {
+    const t = draft.to, hit = gid => {
       if (t === "all") return true;
-      const g = DATA.groups.find(x => x.id === +gid);
+      const g = groupOf(gid);
       return !!g && (t[0] === "c" ? "c" + courseOf(g.name) === t : g.id === +t);
     };
     return [o.chats.filter(c => hit(c.g)).length, draft.priv ? Object.keys(o.priv).filter(hit).reduce((a, k) => a + o.priv[k], 0) : 0];
   }
-  function renderOwner() {
-    const o = adminData.own, $ = id => document.getElementById(id);
-    const msg = adminMsg ? `<div class="msg ${adminMsg.c || ""}" role="status" style="margin-bottom:14px">${esc(adminMsg.t)}</div>` : "";
-    const gname = id => (DATA.groups.find(g => g.id === +id) || { name: "группа не выбрана" }).name;
-    if (tab === "news") {
-      const ks = [...new Set(DATA.groups.map(g => courseOf(g.name)))].filter(Boolean).sort();
-      const opt = (v, n) => `<option value="${v}"${v === draft.to ? " selected" : ""}>${esc(n)}</option>`;
-      shell(`${tabsHtml()}<h1>Объявление</h1><div class="sub">Бот отправит его в группы от своего имени.</div>${msg}
-        <form id="nf"><label class="field">Кому<select id="nTo">${opt("all", "Всем группам")}${ks.length > 1 ? ks.map(k => opt("c" + k, k + " курс")).join("") : ""}${DATA.groups.map(g => opt(String(g.id), g.name)).join("")}</select></label>
-        <label class="field">Текст<textarea id="nText" rows="5" maxlength="2500" required>${esc(draft.text)}</textarea></label>
-        <label class="check"><input type="checkbox" id="nPriv"${draft.priv ? " checked" : ""}>И студентам в личку</label>
-        <button class="primary" id="nGo">Отправить</button></form>`, "📅 Расписание");
-      $("nTo").onchange = e => draft.to = e.target.value;
-      $("nText").oninput = e => { draft.text = e.target.value; nonce = ""; };
-      $("nPriv").onchange = e => draft.priv = e.target.checked;
-      $("nf").onsubmit = async e => {
-        e.preventDefault();
-        const [g, p] = reach();
-        if (!g && !p) { adminMsg = { t: "Таких чатов пока нет.", c: "err" }; return renderAdmin(); }
-        if (!await confirmTg(`Отправить объявление в ${plural(g, "группу", "группы", "групп")}${p ? ` и ${plural(p, "личный чат", "личных чата", "личных чатов")}` : ""}?`)) return;
-        nonce = nonce || Date.now() + "-" + Math.random().toString(36).slice(2);
-        if (await ownerDo({ do: "announce", ...draft, nonce }, d => `Отправлено: ${d.sent}.` + (d.bad.length ? ` Не дошло: ${d.bad.join(", ")}.` : ""))) { draft.text = ""; nonce = ""; if ($("nText")) $("nText").value = ""; }
-      };
-    } else if (tab === "staff") {
-      shell(`${tabsHtml()}<h1>Админы</h1><div class="sub">Кто может загружать расписание. Логин и пароль каждый придумывает сам.</div>${msg}
-        ${o.staff.map((x, i) => `<div class="box"><b>${esc(x.title)}</b><span>+${esc(x.phone)} · ${x.on ? "вошёл: " + esc(x.on) : x.reg ? "сейчас не в системе" : "ещё не входил"}</span>
-          <div class="acts">${x.reg ? `<button data-reset="${i}">Сбросить пароль</button>` : ""}<button class="del" data-del="${i}">Удалить</button></div></div>`).join("")}
-        <h2>Добавить</h2><form id="sf"><label class="field">Имя или должность<input id="sName" maxlength="50" autocomplete="off" required></label>
-        <label class="field">Номер в Telegram<input id="sPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="+996" required></label>
-        <button class="primary">Добавить</button></form>
-        <button class="quiet" id="lookOn">👀 Посмотреть как админ</button>`, "📅 Расписание");
-      $("lookOn").onclick = () => setPreview(true);
-      $("sf").onsubmit = e => { e.preventDefault(); ownerDo({ do: "staff_add", title: $("sName").value, phone: $("sPhone").value }, "Добавлено. Пусть откроет haru.edu, выберет «Админ» и даст номер."); };
-      document.querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => { const x = o.staff[b.dataset.reset];
-        if (await confirmTg(`Сбросить пароль: ${x.title}? Нужно будет войти по номеру и придумать новый.`)) ownerDo({ do: "staff_reset", key: x.key }, "Пароль сброшен."); });
-      document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { const x = o.staff[b.dataset.del];
-        if (await confirmTg(`Удалить: ${x.title}? Больше не сможет загружать расписание.`)) ownerDo({ do: "staff_del", key: x.key }, "Удалено."); });
-    } else {
-      const used = new Set(o.chats.map(c => c.g)), none = DATA.groups.filter(g => !used.has(g.id)), priv = Object.values(o.priv).reduce((a, b) => a + b, 0);
-      const t = nowLocal().iso, tomorrow = new Date(Date.parse(t.slice(0, 10) + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
-      shell(`${tabsHtml()}<h1>Чаты</h1><div class="sub">${plural(o.chats.length, "группа", "группы", "групп")}, в личке ${plural(priv, "студент", "студента", "студентов")}</div>${msg}
-        <div class="box"><b>🏖 Каникулы</b><span>${o.pause ? `Уведомления выключены. Бот снова начнёт писать ${dayRu(o.pause)}.` : "Бот не будет присылать расписание и напоминания до выбранного дня."}</span>
-        ${o.pause ? `<div class="acts"><button id="pOff">Включить уведомления сейчас</button></div>` : `<form id="pf" style="margin-top:10px"><label class="field">Первый учебный день<input type="date" id="pDay" min="${tomorrow}" required></label><button class="primary">Выключить уведомления</button></form>`}</div>
-        ${none.length ? `<h2>Ещё без бота</h2><div class="box"><span>${none.map(g => esc(g.name)).join(", ")}</span></div>` : ""}
-        <h2>Подключены</h2>${o.chats.map(c => `<div class="box"><b>${esc(c.title)}</b><span>${esc(gname(c.g))} · утром ${c.daily ? "да" : "нет"} · напоминания ${c.remind ? "да" : "нет"}</span></div>`).join("")}`, "📅 Расписание");
-      if ($("pOff")) $("pOff").onclick = () => ownerDo({ do: "pause", day: "" }, "Уведомления снова включены.");
-      if ($("pf")) $("pf").onsubmit = async e => { e.preventDefault(); const day = $("pDay").value;
-        if (await confirmTg(`Выключить уведомления во всех чатах до ${dayRu(day)}?`)) ownerDo({ do: "pause", day }, "Готово, уведомления выключены."); };
-    }
-    bindTabs();
+  const sizeText = n => n > 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " МБ" : Math.max(1, Math.round(n / 1024)) + " КБ";
+  const readB64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = no; r.readAsDataURL(f); });
+
+  function renderNews(d, msg, $) {
+    const o = d.info, ks = [...new Set(DATA.groups.map(g => courseOf(g.name)))].filter(Boolean).sort();
+    const opt = (v, n) => `<option value="${v}"${v === draft.to ? " selected" : ""}>${esc(n)}</option>`;
+    const f = draft.file;
+    shell(`${tabsHtml(d)}<h1>Объявление</h1><div class="sub">Бот отправит его в группы от своего имени.</div>${msg}
+      <form id="nf"><label class="field">Кому<select id="nTo">${opt("all", "Всем группам")}${ks.length > 1 ? ks.map(k => opt("c" + k, k + " курс")).join("") : ""}${DATA.groups.map(g => opt(String(g.id), g.name)).join("")}</select></label>
+      <label class="field">Текст<textarea id="nText" rows="5" maxlength="2500" placeholder="Например: завтра пар не будет">${esc(draft.text)}</textarea></label>
+      ${f ? `<div class="attach"><span class="ic">📎</span><span class="nm">${esc(f.name)}<small>${sizeText(f.size)}</small></span><button type="button" id="nDrop" aria-label="Убрать файл">✕</button></div>`
+        : `<label class="attach add">📎 Прикрепить файл или фото<input type="file" id="nFile" hidden></label>`}
+      <label class="check"><input type="checkbox" id="nPriv"${draft.priv ? " checked" : ""}>И студентам в личку</label>
+      <button class="primary" id="nGo">Отправить</button></form>`, BACK);
+    $("nTo").onchange = e => draft.to = e.target.value;
+    $("nText").oninput = e => { draft.text = e.target.value; nonce = ""; };
+    $("nPriv").onchange = e => draft.priv = e.target.checked;
+    if ($("nFile")) $("nFile").onchange = e => {
+      const x = e.target.files[0];
+      if (!x) return;
+      if (x.size > 10 * 1048576) { adminMsg = { t: "Файл больше 10 МБ, выбери поменьше.", c: "err" }; return renderAdmin(); }
+      draft.file = x; nonce = ""; adminMsg = null; renderAdmin();
+    };
+    if ($("nDrop")) $("nDrop").onclick = () => { draft.file = null; nonce = ""; renderAdmin(); };
+    $("nf").onsubmit = async e => {
+      e.preventDefault();
+      if (preview) return onlyLook();
+      if (!draft.text.trim() && !draft.file) { adminMsg = { t: "Напиши текст или прикрепи файл.", c: "err" }; return renderAdmin(); }
+      const [g, p] = reach(o);
+      if (!g && !p) { adminMsg = { t: "Таких чатов пока нет.", c: "err" }; return renderAdmin(); }
+      if (!await confirmTg(`Отправить объявление${draft.file ? " с файлом" : ""} в ${plural(g, "группу", "группы", "групп")}${p ? ` и ${plural(p, "личный чат", "личных чата", "личных чатов")}` : ""}? Отменить потом нельзя.`)) return;
+      nonce = nonce || Date.now() + "-" + Math.random().toString(36).slice(2);
+      const body = { do: "announce", text: draft.text, to: draft.to, priv: draft.priv, nonce };
+      if (draft.file) {
+        try { body.file = { name: draft.file.name, mime: draft.file.type, data: await readB64(draft.file) }; }
+        catch (err) { adminMsg = { t: "Не получилось прочитать файл.", c: "err" }; return renderAdmin(); }
+      }
+      $("nGo").textContent = "Отправляю...";
+      if (await adminDo(body, r => `Отправлено: ${plural(r.sent, "чат", "чата", "чатов")}.` + (r.bad.length ? ` Не дошло: ${r.bad.join(", ")}.` : ""))) {
+        draft.text = ""; draft.file = null; nonce = ""; renderAdmin();
+      }
+    };
   }
+
+  function renderChats(d, msg) {
+    const o = d.info, priv = Object.values(o.priv).reduce((a, b) => a + b, 0);
+    const used = new Set(o.chats.map(c => c.g)), none = DATA.groups.filter(g => !used.has(g.id));
+    const nm = c => (groupOf(c.g) || {}).name || "яя";
+    const list = o.chats.slice().sort((a, b) => nm(a).localeCompare(nm(b), "ru") || a.title.localeCompare(b.title, "ru"));
+    const tag = (on, t) => `<span class="tag${on ? "" : " off"}">${t}</span>`;
+    const ini = c => { const g = groupOf(c.g); return esc(((g ? g.name : c.title) || "").replace(/[^A-Za-zА-Яа-яЁё]/g, "").slice(0, 2).toUpperCase() || "?"); };
+    shell(`${tabsHtml(d)}<h1>Чаты</h1><div class="sub">Где работает бот</div>${msg}
+      <div class="stats"><div><b>${o.chats.length}</b><span>${plural(o.chats.length, "группа", "группы", "групп").replace(/^\d+ /, "")}</span></div>
+        <div><b>${priv}</b><span>в личке</span></div><div class="${none.length ? "warn" : ""}"><b>${none.length}</b><span>без бота</span></div></div>
+      ${list.length ? list.map(c => { const g = groupOf(c.g);
+        return `<div class="chat"><div class="av">${ini(c)}</div>
+          <div class="cb"><b>${esc(c.title)}</b><div class="tags">${g ? `<span class="tag grp">${esc(g.name)}</span>` : `<span class="tag off">группа не выбрана</span>`}
+          ${tag(c.daily, c.daily ? "🌅 " + esc(c.morning || "07:00") : "🌅 выкл")}${tag(c.remind, c.remind ? "🔔 за " + (c.before || 5) + " мин" : "🔔 выкл")}</div></div></div>`; }).join("")
+        : `<div class="box"><span>Пока ни одной группы.</span></div>`}
+      ${none.length ? `<h2>Ещё без бота</h2><div class="tags wide">${none.map(g => `<span class="tag">${esc(g.name)}</span>`).join("")}</div>
+        <div class="sub" style="margin-top:8px">Чтобы подключить, староста добавляет @krsu_schedule_bot в чат группы и нажимает свою группу.</div>` : ""}`, BACK);
+  }
+
+  function renderStaff(d, msg, $) {
+    const o = d.info;
+    shell(`${tabsHtml(d)}<h1>Админы</h1><div class="sub">Только эти номера могут зарегистрироваться. Логин и пароль каждый придумывает сам.</div>${msg}
+      ${o.staff.map((x, i) => `<div class="box"><b>${esc(x.title)}</b><span>+${esc(x.phone)} · ${x.on ? "вошёл: " + esc(x.on) : x.reg ? "сейчас не в системе" : "ещё не зарегистрировался"}</span>
+        <div class="acts">${x.reg ? `<button data-reset="${i}">Сбросить пароль</button>` : ""}<button class="del" data-del="${i}">Удалить</button></div></div>`).join("")}
+      <h2>Добавить</h2><form id="sf"><label class="field">Имя или должность<input id="sName" maxlength="50" autocomplete="off" value="Админ" required></label>
+      <label class="field">Номер в Telegram<input id="sPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="+996" required></label>
+      <button class="primary">Добавить</button></form>
+      <button class="quiet" id="lookOn">👀 Посмотреть как админ</button>`, BACK);
+    $("lookOn").onclick = () => setPreview(true);
+    $("sf").onsubmit = e => { e.preventDefault(); adminDo({ do: "staff_add", title: $("sName").value, phone: $("sPhone").value }, "Добавлено. Пусть откроет haru.edu, выберет «Админ» и зарегистрируется."); };
+    document.querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => { const x = o.staff[b.dataset.reset];
+      if (await confirmTg(`Сбросить пароль: ${x.title}? Нужно будет зарегистрироваться заново.`)) adminDo({ do: "staff_reset", key: x.key }, "Пароль сброшен."); });
+    document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { const x = o.staff[b.dataset.del];
+      if (await confirmTg(`Удалить: ${x.title}, +${x.phone}? Доступ к админке пропадёт сразу.`)) adminDo({ do: "staff_del", key: x.key }, "Удалено."); });
+  }
+
+  // инструкция для админа: открывается из раздела «Файлы»
+  function renderHelp(d) {
+    const step = (n, t, x) => `<div class="hstep"><div class="n">${n}</div><div><b>${t}</b><p>${x}</p></div></div>`;
+    shell(`${tabsHtml(d)}<h1>Инструкция</h1><div class="sub">Для дежурного по расписанию</div>
+      <h2>Обновить расписание</h2>
+      ${step(1, "Пришли файл", "В разделе «Файлы» нажми «Выбрать файл». Или просто кинь файл в чат с ботом. Подойдёт Word, Excel, PDF или фото.")}
+      ${step(2, "Подожди 2-5 минут", "Бот сам прочитает файл, сделает PDF для каждой группы и обновит расписание. Статус видно в «Последних файлах»: В очереди, Читаю файл, Готово.")}
+      ${step(3, "Проверь отчёт", "Бот пришлёт, что изменилось у каждой группы, и новые PDF. Студенты сразу увидят новое расписание в боте и приложении.")}
+      <div class="box"><b>Важно</b><span>Присылай расписание целиком, все страницы одним файлом. Если в файле только часть недели, бот такую группу не обновит и напишет об этом. Если сервер выключен, файл подождёт в очереди.</span></div>
+      <h2>Объявление</h2>
+      ${step(1, "Выбери, кому", "Всем группам, курсу или одной группе. Галочка «И студентам в личку» отправит ещё и тем, кто пользуется ботом лично.")}
+      ${step(2, "Напиши текст и прикрепи файл", "Можно приложить приказ, фото или документ до 10 МБ.")}
+      ${step(3, "Отправь", "Бот перед отправкой спросит подтверждение. Отменить отправленное нельзя, проверь текст.")}
+      <h2>Чаты</h2>
+      <div class="box"><span>Здесь видно, в каких группах работает бот. Если группы нет в списке, попроси старосту добавить @krsu_schedule_bot в чат группы, нажать свою группу и сделать бота админом чата.</span></div>
+      <h2>Если что-то не так</h2>
+      <div class="box"><span>Писать текстом в чат с ботом не нужно, он принимает только файлы. Забыла пароль или сменила номер - напиши главному админу, он сбросит доступ.</span></div>
+      <button class="quiet" id="hBack">‹ Назад к файлам</button>`, BACK);
+    document.getElementById("hBack").onclick = () => { tab = "files"; renderAdmin(); window.scrollTo(0, 0); };
+  }
+
   function setPreview(on) { preview = on; adminMsg = null; tab = on ? "files" : "staff"; haptic("impact"); renderAdmin(); window.scrollTo(0, 0); }
-  function asStaff(d) {
-    const o = d.own;
-    return { ...d, own: null, uploads: [], title: (o.staff[0] || { title: "Админ" }).title,
-      count: { groups: o.chats.length, priv: Object.values(o.priv).reduce((a, b) => a + b, 0) } };
-  }
   function renderAdmin() {
-    const look = preview && !!adminData && !!adminData.own, d = look ? asStaff(adminData) : adminData;
-    if (!d) return shell(`<div class="loading">Загрузка...</div>`, "📅 Расписание");
-    if (d.offline) return shell(`<div class="loading">Нет связи. Проверь интернет.</div>`, "📅 Расписание");
-    if (d.own && tab !== "files") return renderOwner();
-    shell(`${look ? `<div class="box" style="margin-top:12px"><b>👀 Просмотр</b><span>Так приложение видит обычный админ. Ниже у него будут ещё его последние файлы. Загрузка здесь выключена.</span><div class="acts"><button id="lookOff">Вернуться к себе</button></div></div>` : tabsHtml()}<h1>Загрузка расписания</h1><div class="sub">${esc(d.title)}${d.online ? "" : " · сервер сейчас выключен, файлы подождут в очереди"}</div>
+    const d = view(), $ = id => document.getElementById(id);
+    if (!d) return shell(`<div class="loading">Загрузка...</div>`, BACK);
+    if (d.offline) return shell(`<div class="loading">Нет связи. Проверь интернет.</div>`, BACK);
+    if (tab === "staff" && !d.owner) tab = "files";
+    const msg = adminMsg ? `<div class="msg ${adminMsg.c || ""}" role="status" style="margin:0 4px 14px">${esc(adminMsg.t)}</div>` : "";
+    if (d.info && tab !== "files") {
+      ({ news: renderNews, chats: renderChats, staff: renderStaff, help: renderHelp })[tab](d, msg, $);
+      return bindTabs();
+    }
+    shell(`${d.info ? tabsHtml(d) : ""}<h1>Загрузка расписания</h1><div class="sub">${esc(d.title)}${d.online ? "" : " · сервер сейчас выключен, файлы подождут в очереди"}</div>
       <label class="drop${adminBusy ? " busy" : ""}"><b>Выбрать файл</b><span>Word, Excel, PDF или фото. Можно и просто кинуть файл в чат с ботом.</span><input type="file" id="admFile" multiple></label>
       ${adminMsg ? `<div class="msg ${adminMsg.c || ""}" role="status">${esc(adminMsg.t)}</div>` : ""}
       ${(d.uploads || []).length ? `<h2>Последние файлы</h2>` + d.uploads.map(u => `<div class="up ${UP[u.st] ? u.st : "wait"}"><div class="n">${esc(u.name)}</div>
-        <div class="i"><b>${UP[u.st] || ""}</b> · ${new Date(u.at).toLocaleString("ru", { timeZone: DATA.tz, day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}${u.text ? "\n" + esc(u.text) : ""}</div></div>`).join("") : ""}
-      ${!d.own && d.count ? `<div class="sub" style="margin-top:22px">Бот подключён: ${plural(d.count.groups, "группа", "группы", "групп")}, в личке ${plural(d.count.priv, "студент", "студента", "студентов")}. Когда расписание обновится, бот тебе напишет.</div>` : ""}
-      <button class="quiet" id="admOut">Выйти</button>`, "📅 Расписание");
-    if (look) {
-      document.getElementById("lookOff").onclick = () => setPreview(false);
-      const no = () => tg.showAlert ? tg.showAlert("Это только просмотр. Вернись к себе, чтобы загрузить файл или выйти.") : 0;
-      document.getElementById("admOut").onclick = no;
-      document.querySelector(".drop").onclick = e => { e.preventDefault(); no(); };
-      return;
-    }
-    document.getElementById("admOut").onclick = logout;
+        <div class="i"><b>${UP[u.st] || ""}</b> · ${new Date(u.at).toLocaleString("ru", { timeZone: DATA.tz, day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}${u.text ? "\n" + esc(u.text) : ""}</div></div>`).join("")
+        : d.owner ? "" : `<div class="sub" style="margin-top:14px">Когда расписание обновится, бот тебе напишет.</div>`}
+      <button class="quiet" id="admHelp">📖 Инструкция</button>
+      <button class="quiet" id="admOut" style="margin-top:0">Выйти</button>`, BACK);
+    $("admHelp").onclick = () => { tab = "help"; adminMsg = null; renderAdmin(); window.scrollTo(0, 0); };
+    $("admOut").onclick = () => preview ? onlyLook() : logout();
     bindTabs();
-    const f = document.getElementById("admFile");
-    f.onchange = () => f.files.length && sendFiles([...f.files]);
+    const f = $("admFile");
+    f.onchange = () => f.files.length && (preview ? onlyLook() : sendFiles([...f.files]));
   }
 
   // ---------- выбор группы
