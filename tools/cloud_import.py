@@ -112,7 +112,8 @@ def main():
     git("commit", "-m", "Расписания с Google Диска: " + "; ".join(report)[:200])
     git("push")
     msg = "📥 <b>Расписания с Google Диска</b>\n" + "\n".join(report) + "\n\nБот подхватит изменения в течение 10 минут."
-    call(do="report", msg=msg[:1500])
+    if os.getenv("QUIET") != "1" or any(r.startswith("❌") for r in report):
+        call(do="report", msg=msg[:1500])
     print(msg)
 
 

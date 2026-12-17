@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: "*/10 * * * *"
   workflow_dispatch:
+    inputs:
+      quiet:
+        description: "1 - не присылать отчёт (его пришлёт обработчик файлов)"
+        default: "0"
 permissions:
   contents: write
 concurrency:
@@ -24,6 +28,7 @@ jobs:
         env:
           HARU_URL: ${{ secrets.HARU_URL }}
           HARU_KEY: ${{ secrets.HARU_KEY }}
+          QUIET: ${{ inputs.quiet }}
         run: |
           git config user.name "haru.edu bot"
           git config user.email "haru-bot@users.noreply.github.com"

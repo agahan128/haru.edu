@@ -172,6 +172,25 @@
   .welcome .logo span { color: var(--accent); }
   .welcome p { color: var(--hint); margin: 8px 0 22px; }
 
+  /* ---------- админ-раздел */
+  .adminlink { display: block; margin: 10px auto 0; padding: 8px 12px; color: var(--hint); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+  .adm h1 { margin: 14px 4px 4px; font-size: 22px; }
+  .adm .sub { margin: 0 4px 14px; color: var(--hint); font-size: 14px; }
+  .drop { display: block; width: 100%; padding: 26px 16px; border-radius: var(--radius); border: 1.5px dashed var(--accent);
+    background: color-mix(in srgb, var(--accent) 8%, var(--card)); text-align: center; cursor: pointer; }
+  .drop b { display: block; font-size: 17px; color: var(--link); }
+  .drop span { display: block; margin-top: 4px; color: var(--hint); font-size: 13px; }
+  .drop.busy { opacity: .6; pointer-events: none; }
+  .drop input { display: none; }
+  .msg { margin: 12px 4px 0; font-size: 14px; }
+  .msg.err { color: var(--red); } .msg.ok { color: var(--green); }
+  .adm h2 { margin: 22px 4px 8px; font-size: 15px; }
+  .up { padding: 11px 14px; margin-bottom: 8px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); }
+  .up .n { font-weight: 600; overflow-wrap: anywhere; }
+  .up .i { margin-top: 3px; font-size: 13px; color: var(--hint); white-space: pre-line; overflow-wrap: anywhere; }
+  .up .i b { font-weight: 600; } .up.done .i b { color: var(--green); } .up.fail .i b { color: var(--red); } .up.wait .i b, .up.work .i b { color: var(--link); }
+  .primary { padding: 12px 18px; border-radius: 12px; background: var(--accent); color: var(--accent-text); font-weight: 600; }
+
   .loading { padding: 80px 0; text-align: center; color: var(--hint); }
   .fade { animation: fade .18s ease; }
   @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -302,6 +321,7 @@
 
   // ---------- отрисовка
   function render() {
+    if (adminOpen) return;
     const app = document.getElementById("app");
     if (!group) {
       app.innerHTML = `<div class="welcome fade"><div class="logo">haru<span>.edu</span></div>
@@ -399,7 +419,7 @@
     });
     return html + foot();
   }
-  const foot = () => `<div class="foot">Обновлено ${esc(DATA.updated_text)}</div>`;
+  const foot = () => `<div class="foot">Обновлено ${esc(DATA.updated_text)}${canAdmin ? `<button class="adminlink" data-admin>Вход для админов</button>` : ""}</div>`;
 
   function go(iso, kind) {
     if (iso === selDate) return;
@@ -413,6 +433,77 @@
     haptic("impact");
     if (inTg) tg.openLink(url); else window.open(url, "_blank");
   }
+
+  // ---------- админ-раздел: загрузка файлов. Войти можно только в личке с ботом, здесь пароль не спрашиваем.
+  const API = "https://script.google.com/macros/s/AKfycbwiwc5jEXvwxNVSkpPSeQ8-wy9b_oa8Jtbv5BR0GTaKQxtk5OWWvFOVMBNyYgGW2lqB/exec?app=1";
+  const unsafe = (inTg && tg.initDataUnsafe) || {};
+  // из групп (ссылка под закрепом) вход для админов не показываем
+  const canAdmin = inTg && !unsafe.start_param && !unsafe.chat && !/group|channel/.test(unsafe.chat_type || "");
+  let adminOpen = false, adminMsg = null, adminBusy = false, adminData = null, adminTimer = null;
+  const UP = { wait: "В очереди", work: "Читаю файл", done: "Готово", fail: "Не получилось" };
+
+  async function api(body) {
+    const r = await fetch(API, { method: "POST", body: JSON.stringify({ initData: tg.initData, ...body }) });
+    return r.json();
+  }
+  function openAdmin() {
+    adminOpen = true; adminMsg = null; adminData = null;
+    haptic("impact");
+    tg.BackButton.show(); tg.BackButton.onClick(closeAdmin);
+    renderAdmin(); window.scrollTo(0, 0);
+    loadAdmin();
+    adminTimer = setInterval(loadAdmin, 20000);
+  }
+  function closeAdmin() {
+    adminOpen = false; clearInterval(adminTimer);
+    tg.BackButton.offClick(closeAdmin); tg.BackButton.hide();
+    render();
+  }
+  async function loadAdmin() {
+    if (adminBusy) return;
+    try { const d = tg.initData ? await api({ do: "me" }) : { admin: false }; if (!adminBusy) adminData = d; }
+    catch (e) { if (!adminData) adminData = { offline: true }; }
+    if (adminOpen && !adminBusy) renderAdmin();
+  }
+  async function sendFiles(files) {
+    adminBusy = true;
+    const bad = [];
+    let sent = 0;
+    for (const f of files) {
+      adminMsg = { t: `Отправляю «${f.name}»...` }; renderAdmin();
+      try {
+        if (f.size > 10 * 1048576) throw new Error("больше 10 МБ, пришли его боту в личку");
+        const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = no; r.readAsDataURL(f); });
+        const d = await api({ do: "upload", name: f.name, data });
+        if (!d.admin) { adminData = d; throw new Error("нужно войти заново"); }
+        if (d.error) throw new Error(d.error);
+        adminData = d; sent++;
+      } catch (e) { bad.push(`${f.name}: ${e.message || "ошибка сети"}`); }
+    }
+    adminBusy = false;
+    adminMsg = bad.length ? { t: "Не отправилось. " + bad.join("; "), c: "err" } : { t: sent > 1 ? "Файлы приняты. Напишу в чат, когда расписания обновятся." : "Файл принят. Напишу в чат, когда расписание обновится.", c: "ok" };
+    if (adminOpen) renderAdmin();
+  }
+  function renderAdmin() {
+    const d = adminData;
+    let body;
+    if (!d) body = `<div class="loading">Проверяю доступ...</div>`;
+    else if (d.offline) body = `<div class="loading">Нет связи. Проверь интернет.</div>`;
+    else if (!d.admin) body = `<h1>Вход для админов</h1><div class="sub">Войти можно в личке с ботом: номер, логин и пароль. После этого раздел откроется кнопкой из чата.</div>
+      <button class="primary" id="admLogin">Войти через бота</button>`;
+    else body = `<h1>Загрузка расписания</h1><div class="sub">${esc(d.title)}${d.online ? "" : " · сервер сейчас выключен, файлы подождут в очереди"}</div>
+      <label class="drop${adminBusy ? " busy" : ""}"><b>Выбрать файл</b><span>Word, Excel, PDF или фото. Остальное сделаю сам.</span><input type="file" id="admFile" multiple></label>
+      ${adminMsg ? `<div class="msg ${adminMsg.c || ""}" role="status">${esc(adminMsg.t)}</div>` : ""}
+      ${(d.uploads || []).length ? `<h2>Последние файлы</h2>` + d.uploads.map(u => `<div class="up ${UP[u.st] ? u.st : "wait"}"><div class="n">${esc(u.name)}</div>
+        <div class="i"><b>${UP[u.st] || ""}</b> · ${new Date(u.at).toLocaleString("ru", { timeZone: DATA.tz, day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}${u.text ? "\n" + esc(u.text) : ""}</div></div>`).join("") : ""}`;
+    document.getElementById("app").innerHTML = `<div class="top"><div class="row"><button class="arrow" id="admBack" aria-label="Назад к расписанию">‹</button>
+      <div class="brand"><b>haru</b><span class="dot">.</span>edu</div><span class="spacer"></span>${themeSwitch()}</div></div><main class="adm">${body}</main>`;
+    document.getElementById("admBack").onclick = closeAdmin;
+    const l = document.getElementById("admLogin"), f = document.getElementById("admFile");
+    if (l) l.onclick = () => { tg.openTelegramLink("https://t.me/krsu_schedule_bot?start=admin"); tg.close(); };
+    if (f) f.onchange = () => f.files.length && sendFiles([...f.files]);
+  }
+  document.addEventListener("click", e => { if (e.target.closest("[data-admin]")) openAdmin(); });
 
   // ---------- выбор группы
   function openSheet(forced) {
@@ -441,7 +532,7 @@
     tx = e.touches[0].clientX; ty = e.touches[0].clientY;
   }, { passive: true });
   document.addEventListener("touchend", e => {
-    if (tx === null || !group) return;
+    if (tx === null || !group || adminOpen) return;
     const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
     tx = null;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
@@ -460,7 +551,7 @@
       selDate = nowLocal().iso;
       group = pickInitialGroup();
       if (group) setGroup(group);
-      render();
+      if (canAdmin && new URLSearchParams(location.search).get("admin")) openAdmin(); else render();
       setInterval(() => { if (group) render(); }, 30000);
     })
     .catch(() => {
