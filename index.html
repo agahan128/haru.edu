@@ -461,7 +461,7 @@
     if (inTg) tg.openLink(url); else window.open(url, "_blank");
   }
 
-  // ---------- роль: один раз при первом запуске выбираем «Студент» или «Сотрудник»
+  // ---------- роль: один раз при первом запуске выбираем «Студент» или «Админ»
   const API = "https://script.google.com/macros/s/AKfycbwiwc5jEXvwxNVSkpPSeQ8-wy9b_oa8Jtbv5BR0GTaKQxtk5OWWvFOVMBNyYgGW2lqB/exec?app=1";
   const unsafe = (inTg && tg.initDataUnsafe) || {}, startParam = unsafe.start_param || "";
   // открыли из группы (кнопка под закрепом): сразу расписание, роль не спрашиваем
@@ -488,7 +488,7 @@
     screen = "role";
     document.getElementById("app").innerHTML = `<div class="roles fade"><div class="logo">haru<span>.edu</span></div><p>Расписание Колледжа КРСУ. Кто ты?</p>
       <button class="role" id="rStudent"><i>🎓</i><div><b>Студент</b><span>Смотреть расписание своей группы</span></div></button>
-      <button class="role" id="rStaff"><i>💼</i><div><b>Сотрудник</b><span>Загружать расписание</span></div></button></div>`;
+      <button class="role" id="rStaff"><i>💼</i><div><b>Админ</b><span>Загружать расписание</span></div></button></div>`;
     document.getElementById("rStudent").onclick = () => { setRole("student"); haptic("impact"); showSchedule(); };
     document.getElementById("rStaff").onclick = () => { haptic("impact"); openStaff(); };
   }
@@ -496,7 +496,7 @@
   function openStaff() {
     if (!tg.initData) return tg.openTelegramLink("https://t.me/krsu_schedule_bot/haru?startapp=staff");
     if (getRole() !== "staff") return showLogin();
-    screen = "staff"; adminMsg = null;
+    screen = "staff"; adminMsg = null; preview = false;
     renderAdmin(); window.scrollTo(0, 0);
     loadAdmin();
     clearInterval(adminTimer); adminTimer = setInterval(loadAdmin, 20000);
@@ -505,7 +505,7 @@
   function showLogin(err, step = "") {
     screen = "login"; clearInterval(adminTimer);
     const isNew = step === "new";
-    shell(`<h1>${isNew ? "Придумай логин и пароль" : "Вход для сотрудника"}</h1>
+    shell(`<h1>${isNew ? "Придумай логин и пароль" : "Вход для админа"}</h1>
       <div class="sub">${isNew ? "Номер подтверждён. Запомни их: пригодятся, если сменишь телефон." : step ? "Номер подтверждён. Введи свой логин и пароль." : "Подтверди свой номер, и haru тебя узнает. Это нужно один раз."}</div>
       <form id="lf">${step ? `<label class="field">Логин<input id="lLogin" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30" required></label>
       <label class="field">Пароль${isNew ? ", от 8 символов" : ""}<input id="lPass" name="password" type="${isNew ? "text" : "password"}" autocomplete="${isNew ? "new" : "current"}-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>` : ""}
@@ -569,7 +569,8 @@
     if (screen === "staff") renderAdmin();
   }
   // ---------- разделы главного админа
-  const TABS = { files: "Файлы", news: "Объявление", staff: "Люди", chats: "Чаты" };
+  const TABS = { files: "Файлы", news: "Объявление", staff: "Админы", chats: "Чаты" };
+  let preview = false;   // главный админ смотрит экран обычного админа
   let tab = "files", draft = { text: "", to: "all", priv: false }, nonce = "";
   const tabsHtml = () => adminData && adminData.own ? `<div class="courses" id="tabs" role="group" aria-label="Раздел">${Object.keys(TABS).map(k =>
     `<button class="${k === tab ? "on" : ""}" aria-pressed="${k === tab}" data-t="${k}">${TABS[k]}</button>`).join("")}</div>` : "";
@@ -627,13 +628,15 @@
         if (await ownerDo({ do: "announce", ...draft, nonce }, d => `Отправлено: ${d.sent}.` + (d.bad.length ? ` Не дошло: ${d.bad.join(", ")}.` : ""))) { draft.text = ""; nonce = ""; if ($("nText")) $("nText").value = ""; }
       };
     } else if (tab === "staff") {
-      shell(`${tabsHtml()}<h1>Люди</h1><div class="sub">Кто может загружать расписание. Логин и пароль каждый придумывает сам.</div>${msg}
+      shell(`${tabsHtml()}<h1>Админы</h1><div class="sub">Кто может загружать расписание. Логин и пароль каждый придумывает сам.</div>${msg}
         ${o.staff.map((x, i) => `<div class="box"><b>${esc(x.title)}</b><span>+${esc(x.phone)} · ${x.on ? "вошёл: " + esc(x.on) : x.reg ? "сейчас не в системе" : "ещё не входил"}</span>
           <div class="acts">${x.reg ? `<button data-reset="${i}">Сбросить пароль</button>` : ""}<button class="del" data-del="${i}">Удалить</button></div></div>`).join("")}
         <h2>Добавить</h2><form id="sf"><label class="field">Имя или должность<input id="sName" maxlength="50" autocomplete="off" required></label>
         <label class="field">Номер в Telegram<input id="sPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="+996" required></label>
-        <button class="primary">Добавить</button></form>`, "📅 Расписание");
-      $("sf").onsubmit = e => { e.preventDefault(); ownerDo({ do: "staff_add", title: $("sName").value, phone: $("sPhone").value }, "Добавлено. Пусть откроет haru.edu, выберет «Сотрудник» и даст номер."); };
+        <button class="primary">Добавить</button></form>
+        <button class="quiet" id="lookOn">👀 Посмотреть как админ</button>`, "📅 Расписание");
+      $("lookOn").onclick = () => setPreview(true);
+      $("sf").onsubmit = e => { e.preventDefault(); ownerDo({ do: "staff_add", title: $("sName").value, phone: $("sPhone").value }, "Добавлено. Пусть откроет haru.edu, выберет «Админ» и даст номер."); };
       document.querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => { const x = o.staff[b.dataset.reset];
         if (await confirmTg(`Сбросить пароль: ${x.title}? Нужно будет войти по номеру и придумать новый.`)) ownerDo({ do: "staff_reset", key: x.key }, "Пароль сброшен."); });
       document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { const x = o.staff[b.dataset.del];
@@ -652,18 +655,31 @@
     }
     bindTabs();
   }
+  function setPreview(on) { preview = on; adminMsg = null; tab = on ? "files" : "staff"; haptic("impact"); renderAdmin(); window.scrollTo(0, 0); }
+  function asStaff(d) {
+    const o = d.own;
+    return { ...d, own: null, uploads: [], title: (o.staff[0] || { title: "Админ" }).title,
+      count: { groups: o.chats.length, priv: Object.values(o.priv).reduce((a, b) => a + b, 0) } };
+  }
   function renderAdmin() {
-    const d = adminData;
+    const look = preview && !!adminData && !!adminData.own, d = look ? asStaff(adminData) : adminData;
     if (!d) return shell(`<div class="loading">Загрузка...</div>`, "📅 Расписание");
     if (d.offline) return shell(`<div class="loading">Нет связи. Проверь интернет.</div>`, "📅 Расписание");
     if (d.own && tab !== "files") return renderOwner();
-    shell(`${tabsHtml()}<h1>Загрузка расписания</h1><div class="sub">${esc(d.title)}${d.online ? "" : " · сервер сейчас выключен, файлы подождут в очереди"}</div>
+    shell(`${look ? `<div class="box" style="margin-top:12px"><b>👀 Просмотр</b><span>Так приложение видит обычный админ. Ниже у него будут ещё его последние файлы. Загрузка здесь выключена.</span><div class="acts"><button id="lookOff">Вернуться к себе</button></div></div>` : tabsHtml()}<h1>Загрузка расписания</h1><div class="sub">${esc(d.title)}${d.online ? "" : " · сервер сейчас выключен, файлы подождут в очереди"}</div>
       <label class="drop${adminBusy ? " busy" : ""}"><b>Выбрать файл</b><span>Word, Excel, PDF или фото. Можно и просто кинуть файл в чат с ботом.</span><input type="file" id="admFile" multiple></label>
       ${adminMsg ? `<div class="msg ${adminMsg.c || ""}" role="status">${esc(adminMsg.t)}</div>` : ""}
       ${(d.uploads || []).length ? `<h2>Последние файлы</h2>` + d.uploads.map(u => `<div class="up ${UP[u.st] ? u.st : "wait"}"><div class="n">${esc(u.name)}</div>
         <div class="i"><b>${UP[u.st] || ""}</b> · ${new Date(u.at).toLocaleString("ru", { timeZone: DATA.tz, day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}${u.text ? "\n" + esc(u.text) : ""}</div></div>`).join("") : ""}
       ${!d.own && d.count ? `<div class="sub" style="margin-top:22px">Бот подключён: ${plural(d.count.groups, "группа", "группы", "групп")}, в личке ${plural(d.count.priv, "студент", "студента", "студентов")}. Когда расписание обновится, бот тебе напишет.</div>` : ""}
       <button class="quiet" id="admOut">Выйти</button>`, "📅 Расписание");
+    if (look) {
+      document.getElementById("lookOff").onclick = () => setPreview(false);
+      const no = () => tg.showAlert ? tg.showAlert("Это только просмотр. Вернись к себе, чтобы загрузить файл или выйти.") : 0;
+      document.getElementById("admOut").onclick = no;
+      document.querySelector(".drop").onclick = e => { e.preventDefault(); no(); };
+      return;
+    }
     document.getElementById("admOut").onclick = logout;
     bindTabs();
     const f = document.getElementById("admFile");
