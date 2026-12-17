@@ -196,6 +196,8 @@
   .box { padding: 12px 14px; margin-bottom: 8px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); }
   .box b { display: block; } .box span { color: var(--hint); font-size: 13px; overflow-wrap: anywhere; }
   .box .acts { display: flex; gap: 18px; margin-top: 8px; } .box .acts button { padding: 6px 0; color: var(--link); font-size: 14px; } .box .acts .del { color: var(--red); }
+  .share { display: none; width: 100%; margin-top: 8px; padding: 11px 14px; border-radius: 12px; background: var(--chip); color: var(--link); font-weight: 600; font-size: 15px; text-align: left; }
+  .share.on { display: block; }
   .quiet { display: block; margin: 22px auto 0; padding: 10px 14px; color: var(--hint); font-size: 14px; }
   .adm h1 { margin: 14px 4px 4px; font-size: 22px; }
   .adm .sub { margin: 0 4px 14px; color: var(--hint); font-size: 14px; }
@@ -234,6 +236,15 @@
 
 <script>
 (() => {
+  // Telegram держит старую копию страницы. Если на сайте уже новая версия, открываем её (один раз на версию).
+  const VER = "8e56ec2de3";
+  fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(v => {
+    v = v.trim();
+    const u = new URL(location.href);
+    if (!v || v === VER || VER.startsWith("__") || u.searchParams.get("v") === v) return;
+    u.searchParams.set("v", v);
+    location.replace(u.toString());
+  }).catch(() => {});
   const tg = window.Telegram && window.Telegram.WebApp;
   const inTg = !!(tg && tg.initData !== undefined && tg.platform && tg.platform !== "unknown");
   const THEMES = [["auto", "Авто"], ["light", "☀️"], ["dark", "🌙"]];
@@ -505,21 +516,25 @@
   function showLogin(err) {
     screen = "login"; clearInterval(adminTimer);
     shell(`<h1 id="lTitle">Регистрация</h1><div class="sub" id="lSub">Придумай логин и пароль. Если аккаунт уже есть, введи свои.</div>
-      <form id="lf"><label class="field">Номер телефона<input id="lPhone" name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="+996" required></label>
+      <form id="lf"><div class="field"><label for="lPhone">Номер телефона</label><input id="lPhone" name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="+996" required>
+      <button type="button" class="share" id="lShare">📱 Поделиться моим номером</button></div>
       <label class="field">Логин<input id="lLogin" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30" required></label>
       <label class="field">Пароль, от 8 символов<input id="lPass" name="password" type="password" autocomplete="current-password" required></label>
       <button class="primary" id="lGo">Продолжить</button><div class="msg err" id="lErr" role="alert">${esc(err || "")}</div></form>`, "‹ Назад");
-    const f = document.getElementById("lf"), ph = document.getElementById("lPhone");
+    const f = document.getElementById("lf"), ph = document.getElementById("lPhone"), sh = document.getElementById("lShare");
     if (!err) api({ do: "me" }).then(d => {   // уже входил раньше: второй раз ничего не спрашиваем
       if (d.admin && screen === "login") { setRole("staff"); adminData = d; openStaff(); }
     }).catch(() => {});
-    let asked = false;
-    ph.onfocus = async () => {                // первое нажатие: сразу предлагаем поделиться, откажется - впишет сам
-      if (asked || ph.value) return;
-      asked = true;
-      if (!await askPhone()) return;
-      const d = await login({ do: "login" }, false).catch(() => ({}));
-      if (f.isConnected) applyPhone(d);
+    // нажал на поле: можно сразу печатать, а под полем кнопка «поделиться»
+    ph.onfocus = () => { if (!ph.readOnly) sh.classList.add("on"); };
+    sh.onpointerdown = e => e.preventDefault();   // не закрываем клавиатуру раньше времени
+    sh.onclick = async () => {
+      sh.disabled = true; sh.textContent = "Жду номер...";
+      const d = await login({ do: "login" }).catch(() => ({ error: "Нет связи. Проверь интернет." }));
+      if (!f.isConnected) return;
+      sh.disabled = false; sh.textContent = "📱 Поделиться моим номером";
+      applyPhone(d);
+      if (d.phone) { sh.classList.remove("on"); ph.readOnly = true; document.getElementById("lLogin").focus(); }
     };
     f.onsubmit = e => { e.preventDefault(); doLogin(f); };
   }
