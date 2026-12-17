@@ -196,9 +196,6 @@
   .box { padding: 12px 14px; margin-bottom: 8px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); }
   .box b { display: block; } .box span { color: var(--hint); font-size: 13px; overflow-wrap: anywhere; }
   .box .acts { display: flex; gap: 18px; margin-top: 8px; } .box .acts button { padding: 6px 0; color: var(--link); font-size: 14px; } .box .acts .del { color: var(--red); }
-  .phone { display: block; width: 100%; margin-top: 5px; padding: 12px 14px; min-height: 48px; border-radius: 12px; border: 1.5px dashed var(--accent);
-    background: var(--raised); color: var(--link); font-size: 16px; text-align: left; }
-  .phone:disabled { border: 1px solid var(--border); color: var(--text); opacity: 1; }
   .quiet { display: block; margin: 22px auto 0; padding: 10px 14px; color: var(--hint); font-size: 14px; }
   .adm h1 { margin: 14px 4px 4px; font-size: 22px; }
   .adm .sub { margin: 0 4px 14px; color: var(--hint); font-size: 14px; }
@@ -374,11 +371,10 @@
 
     app.innerHTML = `
       <div class="top">
-        <div class="row"><div class="brand"><b>haru</b><span class="dot">.</span>edu</div><span class="spacer"></span>${themeSwitch()}</div>
+        <div class="row">${isStaff() ? `<button class="chip" id="staffBtn">‹ Работа</button>` : `<div class="brand"><b>haru</b><span class="dot">.</span>edu</div>`}<span class="spacer"></span>${themeSwitch()}</div>
         <div class="row group-row">
           <button class="chip" id="groupBtn">${esc(group.name)}<span class="caret"></span></button>
           <span class="spacer"></span>
-          ${isStaff() ? `<button class="chip pdf" id="staffBtn">📤 Загрузить</button>` : ""}
           ${group.pdf ? `<button class="chip pdf" id="pdfBtn">📄 PDF</button>` : ""}
         </div>
         <div class="row weeknav">
@@ -504,43 +500,59 @@
     loadAdmin();
     clearInterval(adminTimer); adminTimer = setInterval(loadAdmin, 20000);
   }
-  // step: "" - только поле номера, new - регистрация (номер есть в списке, аккаунта ещё нет), login - аккаунт уже есть
-  let myPhone = "";
-  function showLogin(err, step = "") {
+  // Одна страница: номер, логин, пароль. Номер можно вписать руками или поделиться им, нажав на поле.
+  // Права даёт только номер, который подтвердил сам Telegram: иначе любой вписал бы чужой.
+  function showLogin(err) {
     screen = "login"; clearInterval(adminTimer);
-    const isNew = step === "new";
-    shell(`<h1>${step === "login" ? "Вход" : "Регистрация"}</h1>
-      <div class="sub">${isNew ? "Теперь придумай логин и пароль." : step ? "Аккаунт уже есть. Введи свой логин и пароль." : "Нажми на поле и поделись своим номером."}</div>
-      <form id="lf"><div class="field">Номер телефона<button type="button" class="phone" id="lPhone"${step ? " disabled" : ""}>${step ? "+" + esc(myPhone) + " ✓" : "Нажми, чтобы поделиться"}</button></div>
-      ${step ? `<label class="field">Логин<input id="lLogin" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30" required></label>
-      <label class="field">Пароль${isNew ? ", от 8 символов" : ""}<input id="lPass" name="password" type="${isNew ? "text" : "password"}" autocomplete="${isNew ? "new" : "current"}-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
-      <button class="primary" id="lGo">${isNew ? "Создать аккаунт" : "Войти"}</button>` : ""}<div class="msg err" id="lErr" role="alert">${esc(err || "")}</div></form>`, "‹ Назад");
-    if (!step) document.getElementById("lPhone").onclick = () => doLogin("");
-    if (!err && !step) api({ do: "me" }).then(d => {   // уже входил раньше: второй раз ничего не спрашиваем
+    shell(`<h1 id="lTitle">Регистрация</h1><div class="sub" id="lSub">Придумай логин и пароль. Если аккаунт уже есть, введи свои.</div>
+      <form id="lf"><label class="field">Номер телефона<input id="lPhone" name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="+996" required></label>
+      <label class="field">Логин<input id="lLogin" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30" required></label>
+      <label class="field">Пароль, от 8 символов<input id="lPass" name="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary" id="lGo">Продолжить</button><div class="msg err" id="lErr" role="alert">${esc(err || "")}</div></form>`, "‹ Назад");
+    const f = document.getElementById("lf"), ph = document.getElementById("lPhone");
+    if (!err) api({ do: "me" }).then(d => {   // уже входил раньше: второй раз ничего не спрашиваем
       if (d.admin && screen === "login") { setRole("staff"); adminData = d; openStaff(); }
     }).catch(() => {});
-    document.getElementById("lf").onsubmit = e => { e.preventDefault(); doLogin(step); };
+    let asked = false;
+    ph.onfocus = async () => {                // первое нажатие: сразу предлагаем поделиться, откажется - впишет сам
+      if (asked || ph.value) return;
+      asked = true;
+      if (!await askPhone()) return;
+      const d = await login({ do: "login" }, false).catch(() => ({}));
+      if (f.isConnected) applyPhone(d);
+    };
+    f.onsubmit = e => { e.preventDefault(); doLogin(f); };
   }
   const askPhone = () => new Promise(ok => { try { tg.requestContact(r => ok(!!r)); } catch (e) { ok(false); } });
-  async function doLogin(step) {
-    const form = document.getElementById("lf"), go = document.getElementById(step ? "lGo" : "lPhone"), label = go.textContent, err = document.getElementById("lErr");
-    const req = { do: "login" };
-    if (step) { req.login = document.getElementById("lLogin").value; req.pass = document.getElementById("lPass").value; }
-    go.disabled = true; go.textContent = "Проверяю..."; err.textContent = "";
+  function applyPhone(d) {
+    const $ = id => document.getElementById(id);
+    if (d.phone) $("lPhone").value = "+" + d.phone;
+    if (d.step) {
+      $("lTitle").textContent = d.step === "new" ? "Регистрация" : "Вход";
+      $("lSub").textContent = d.step === "new" ? "Номер подтверждён. Придумай логин и пароль." : "Аккаунт уже есть. Введи свой логин и пароль.";
+      $("lGo").textContent = d.step === "new" ? "Создать аккаунт" : "Войти";
+      $("lPass").type = d.step === "new" ? "text" : "password";   // новый пароль видно, чтобы не ошибиться
+    }
+    $("lErr").textContent = d.error || "";
+  }
+  // запрос входа; если бот ещё не знает номер, просит Telegram подтвердить его и ждёт, пока он дойдёт
+  async function login(req, ask = true) {
+    let d = await api(req);
+    if (d.need !== "phone") return d;
+    if (ask && !await askPhone()) return { error: "Telegram должен подтвердить, что номер твой. Нажми ещё раз и выбери «Поделиться»." };
+    for (let i = 0; i < 8 && d.need === "phone"; i++) { await new Promise(r => setTimeout(r, 1500)); d = await api(req); }
+    return d.need === "phone" ? { error: "Номер не дошёл до бота. Попробуй ещё раз." } : d;
+  }
+  async function doLogin(f) {
+    const $ = id => document.getElementById(id), go = $("lGo"), label = go.textContent;
+    go.disabled = true; go.textContent = "Проверяю..."; $("lErr").textContent = "";
     let d;
-    try {
-      d = await api(req);
-      if (d.need === "phone") {           // номер подтверждает сам Telegram, одно нажатие
-        if (!await askPhone()) d = { error: "Без номера войти нельзя. Нажми ещё раз и разреши отправить номер." };
-        for (let i = 0; i < 8 && d.need === "phone"; i++) { await new Promise(r => setTimeout(r, 1500)); d = await api(req); }
-        if (d.need === "phone") d = { error: "Номер не дошёл до бота. Попробуй ещё раз." };
-      }
-    } catch (e) { d = { error: "Нет связи. Проверь интернет." }; }
-    if (screen !== "login" || !form.isConnected) return;
+    try { d = await login({ do: "login", login: $("lLogin").value, pass: $("lPass").value }); }
+    catch (e) { d = { error: "Нет связи. Проверь интернет." }; }
+    if (!f.isConnected) return;
     if (d.admin) { setRole("staff"); adminData = d; haptic("impact"); return openStaff(); }
-    if (d.phone) myPhone = d.phone;
-    if (d.step && d.step !== step) return showLogin(d.error, d.step);
-    go.disabled = false; go.textContent = label; err.textContent = d.error || "Не получилось войти.";
+    go.disabled = false; go.textContent = label;
+    applyPhone({ ...d, error: d.error || "Не получилось войти." });
   }
   async function loadAdmin() {
     if (adminBusy) return;
