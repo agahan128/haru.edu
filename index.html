@@ -189,6 +189,13 @@
     background: var(--raised); color: var(--text); font: inherit; font-size: 16px; user-select: text; }
   .field input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
   .primary:disabled { opacity: .6; }
+  .adm .courses { margin-top: 12px; } .adm .courses button { font-size: 13px; padding: 0 4px; }
+  .field textarea, .field select { display: block; width: 100%; margin-top: 5px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--raised); color: var(--text); font: inherit; font-size: 16px; user-select: text; resize: vertical; }
+  .check { display: flex; gap: 10px; align-items: center; margin: 0 4px 14px; font-size: 14px; } .check input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .box { padding: 12px 14px; margin-bottom: 8px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); }
+  .box b { display: block; } .box span { color: var(--hint); font-size: 13px; overflow-wrap: anywhere; }
+  .box .acts { display: flex; gap: 18px; margin-top: 8px; } .box .acts button { padding: 6px 0; color: var(--link); font-size: 14px; } .box .acts .del { color: var(--red); }
   .quiet { display: block; margin: 22px auto 0; padding: 10px 14px; color: var(--hint); font-size: 14px; }
   .adm h1 { margin: 14px 4px 4px; font-size: 22px; }
   .adm .sub { margin: 0 4px 14px; color: var(--hint); font-size: 14px; }
@@ -481,7 +488,7 @@
     screen = "role";
     document.getElementById("app").innerHTML = `<div class="roles fade"><div class="logo">haru<span>.edu</span></div><p>Расписание Колледжа КРСУ. Кто ты?</p>
       <button class="role" id="rStudent"><i>🎓</i><div><b>Студент</b><span>Смотреть расписание своей группы</span></div></button>
-      <button class="role" id="rStaff"><i>💼</i><div><b>Сотрудник</b><span>Загружать расписание, нужен логин и пароль</span></div></button></div>`;
+      <button class="role" id="rStaff"><i>💼</i><div><b>Сотрудник</b><span>Загружать расписание</span></div></button></div>`;
     document.getElementById("rStudent").onclick = () => { setRole("student"); haptic("impact"); showSchedule(); };
     document.getElementById("rStaff").onclick = () => { haptic("impact"); openStaff(); };
   }
@@ -494,34 +501,39 @@
     loadAdmin();
     clearInterval(adminTimer); adminTimer = setInterval(loadAdmin, 20000);
   }
-  function showLogin(err) {
+  // step: "" - просим номер, new - придумать логин и пароль (первый вход), login - ввести свои
+  function showLogin(err, step = "") {
     screen = "login"; clearInterval(adminTimer);
-    shell(`<h1>Вход для сотрудника</h1><div class="sub">Нужно один раз, дальше haru тебя запомнит.</div>
-      <form id="lf"><label class="field">Логин<input id="lLogin" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
-      <label class="field">Пароль<input id="lPass" name="password" type="password" autocomplete="current-password" required></label>
-      <button class="primary" id="lGo">Войти</button><div class="msg err" id="lErr" role="alert">${esc(err || "")}</div></form>`, "‹ Назад");
-    if (!err) api({ do: "me" }).then(d => {   // уже входил раньше: пароль второй раз не спрашиваем
+    const isNew = step === "new";
+    shell(`<h1>${isNew ? "Придумай логин и пароль" : "Вход для сотрудника"}</h1>
+      <div class="sub">${isNew ? "Номер подтверждён. Запомни их: пригодятся, если сменишь телефон." : step ? "Номер подтверждён. Введи свой логин и пароль." : "Подтверди свой номер, и haru тебя узнает. Это нужно один раз."}</div>
+      <form id="lf">${step ? `<label class="field">Логин<input id="lLogin" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30" required></label>
+      <label class="field">Пароль${isNew ? ", от 8 символов" : ""}<input id="lPass" name="password" type="${isNew ? "text" : "password"}" autocomplete="${isNew ? "new" : "current"}-password" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>` : ""}
+      <button class="primary" id="lGo">${isNew ? "Готово" : step ? "Войти" : "📱 Дать свой номер"}</button><div class="msg err" id="lErr" role="alert">${esc(err || "")}</div></form>`, "‹ Назад");
+    if (!err && !step) api({ do: "me" }).then(d => {   // уже входил раньше: второй раз ничего не спрашиваем
       if (d.admin && screen === "login") { setRole("staff"); adminData = d; openStaff(); }
     }).catch(() => {});
-    document.getElementById("lf").onsubmit = e => { e.preventDefault(); doLogin(); };
+    document.getElementById("lf").onsubmit = e => { e.preventDefault(); doLogin(step); };
   }
   const askPhone = () => new Promise(ok => { try { tg.requestContact(r => ok(!!r)); } catch (e) { ok(false); } });
-  async function doLogin() {
-    const $ = id => document.getElementById(id), go = $("lGo"), say = t => { if ($("lErr")) $("lErr").textContent = t; };
-    const req = { do: "login", login: $("lLogin").value, pass: $("lPass").value };
-    go.disabled = true; go.textContent = "Проверяю..."; say("");
+  async function doLogin(step) {
+    const form = document.getElementById("lf"), go = document.getElementById("lGo"), label = go.textContent, err = document.getElementById("lErr");
+    const req = { do: "login" };
+    if (step) { req.login = document.getElementById("lLogin").value; req.pass = document.getElementById("lPass").value; }
+    go.disabled = true; go.textContent = "Проверяю..."; err.textContent = "";
     let d;
     try {
       d = await api(req);
       if (d.need === "phone") {           // номер подтверждает сам Telegram, одно нажатие
-        if (!await askPhone()) d = { error: "Без номера войти нельзя. Нажми «Войти» ещё раз и разреши отправить номер." };
+        if (!await askPhone()) d = { error: "Без номера войти нельзя. Нажми ещё раз и разреши отправить номер." };
         for (let i = 0; i < 8 && d.need === "phone"; i++) { await new Promise(r => setTimeout(r, 1500)); d = await api(req); }
         if (d.need === "phone") d = { error: "Номер не дошёл до бота. Попробуй ещё раз." };
       }
     } catch (e) { d = { error: "Нет связи. Проверь интернет." }; }
-    if (screen !== "login") return;
-    if (d.admin) { setRole("staff"); adminData = d; return openStaff(); }
-    go.disabled = false; go.textContent = "Войти"; say(d.error || "Не получилось войти.");
+    if (screen !== "login" || !form.isConnected) return;
+    if (d.admin) { setRole("staff"); adminData = d; haptic("impact"); return openStaff(); }
+    if (d.step && d.step !== step) return showLogin(d.error, d.step);
+    go.disabled = false; go.textContent = label; err.textContent = d.error || "Не получилось войти.";
   }
   async function loadAdmin() {
     if (adminBusy) return;
@@ -529,7 +541,9 @@
     try { d = await api({ do: "me" }); } catch (e) { d = adminData && adminData.admin ? adminData : { offline: true }; }
     if (adminBusy || screen !== "staff") return;
     if (!d.admin && !d.offline) { localStorage.removeItem("haru.role"); return showLogin("Нужно войти заново."); }
-    adminData = d; renderAdmin();
+    adminData = d;
+    if (!d.own) tab = "files";
+    if (tab === "files" || !document.getElementById("tabs")) renderAdmin();   // в других разделах не стираем то, что человек печатает
   }
   async function logout() {
     try { await api({ do: "logout" }); } catch (e) { adminMsg = { t: "Нет связи, выйти не получилось.", c: "err" }; return renderAdmin(); }
@@ -554,17 +568,104 @@
     adminMsg = bad.length ? { t: "Не отправилось. " + bad.join("; "), c: "err" } : { t: sent > 1 ? "Файлы приняты. Напишу в чат, когда расписания обновятся." : "Файл принят. Напишу в чат, когда расписание обновится.", c: "ok" };
     if (screen === "staff") renderAdmin();
   }
+  // ---------- разделы главного админа
+  const TABS = { files: "Файлы", news: "Объявление", staff: "Люди", chats: "Чаты" };
+  let tab = "files", draft = { text: "", to: "all", priv: false }, nonce = "";
+  const tabsHtml = () => adminData && adminData.own ? `<div class="courses" id="tabs" role="group" aria-label="Раздел">${Object.keys(TABS).map(k =>
+    `<button class="${k === tab ? "on" : ""}" aria-pressed="${k === tab}" data-t="${k}">${TABS[k]}</button>`).join("")}</div>` : "";
+  function bindTabs() {
+    document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { tab = b.dataset.t; adminMsg = null; haptic("select"); renderAdmin(); });
+  }
+  const confirmTg = t => new Promise(ok => { try { tg.showConfirm(t, ok); } catch (e) { ok(confirm(t)); } });
+  const dayRu = d => new Date(d + "T00:00:00Z").toLocaleString("ru", { timeZone: "UTC", day: "numeric", month: "long" });
+  async function ownerDo(body, okText) {
+    if (adminBusy) return false;
+    adminBusy = true;
+    document.querySelectorAll("main button").forEach(b => b.disabled = true);
+    let d;
+    try { d = await api(body); } catch (e) { d = null; }
+    adminBusy = false;
+    if (d && !d.admin) { localStorage.removeItem("haru.role"); showLogin("Нужно войти заново."); return false; }
+    if (d) adminData = d;
+    const good = !!d && !d.error;
+    adminMsg = good ? { t: typeof okText === "function" ? okText(d) : okText, c: "ok" }
+      : { t: d ? d.error : body.do === "announce" ? "Связь прервалась. Проверь в группах, дошло ли объявление, прежде чем отправлять снова." : "Нет связи. Проверь интернет.", c: "err" };
+    haptic(good ? "impact" : "select");
+    if (screen === "staff") renderAdmin();
+    return good;
+  }
+  // сколько чатов получит объявление
+  function reach() {
+    const o = adminData.own, t = draft.to, hit = gid => {
+      if (t === "all") return true;
+      const g = DATA.groups.find(x => x.id === +gid);
+      return !!g && (t[0] === "c" ? "c" + courseOf(g.name) === t : g.id === +t);
+    };
+    return [o.chats.filter(c => hit(c.g)).length, draft.priv ? Object.keys(o.priv).filter(hit).reduce((a, k) => a + o.priv[k], 0) : 0];
+  }
+  function renderOwner() {
+    const o = adminData.own, $ = id => document.getElementById(id);
+    const msg = adminMsg ? `<div class="msg ${adminMsg.c || ""}" role="status" style="margin-bottom:14px">${esc(adminMsg.t)}</div>` : "";
+    const gname = id => (DATA.groups.find(g => g.id === +id) || { name: "группа не выбрана" }).name;
+    if (tab === "news") {
+      const ks = [...new Set(DATA.groups.map(g => courseOf(g.name)))].filter(Boolean).sort();
+      const opt = (v, n) => `<option value="${v}"${v === draft.to ? " selected" : ""}>${esc(n)}</option>`;
+      shell(`${tabsHtml()}<h1>Объявление</h1><div class="sub">Бот отправит его в группы от своего имени.</div>${msg}
+        <form id="nf"><label class="field">Кому<select id="nTo">${opt("all", "Всем группам")}${ks.length > 1 ? ks.map(k => opt("c" + k, k + " курс")).join("") : ""}${DATA.groups.map(g => opt(String(g.id), g.name)).join("")}</select></label>
+        <label class="field">Текст<textarea id="nText" rows="5" maxlength="2500" required>${esc(draft.text)}</textarea></label>
+        <label class="check"><input type="checkbox" id="nPriv"${draft.priv ? " checked" : ""}>И студентам в личку</label>
+        <button class="primary" id="nGo">Отправить</button></form>`, "📅 Расписание");
+      $("nTo").onchange = e => draft.to = e.target.value;
+      $("nText").oninput = e => { draft.text = e.target.value; nonce = ""; };
+      $("nPriv").onchange = e => draft.priv = e.target.checked;
+      $("nf").onsubmit = async e => {
+        e.preventDefault();
+        const [g, p] = reach();
+        if (!g && !p) { adminMsg = { t: "Таких чатов пока нет.", c: "err" }; return renderAdmin(); }
+        if (!await confirmTg(`Отправить объявление в ${plural(g, "группу", "группы", "групп")}${p ? ` и ${plural(p, "личный чат", "личных чата", "личных чатов")}` : ""}?`)) return;
+        nonce = nonce || Date.now() + "-" + Math.random().toString(36).slice(2);
+        if (await ownerDo({ do: "announce", ...draft, nonce }, d => `Отправлено: ${d.sent}.` + (d.bad.length ? ` Не дошло: ${d.bad.join(", ")}.` : ""))) { draft.text = ""; nonce = ""; if ($("nText")) $("nText").value = ""; }
+      };
+    } else if (tab === "staff") {
+      shell(`${tabsHtml()}<h1>Люди</h1><div class="sub">Кто может загружать расписание. Логин и пароль каждый придумывает сам.</div>${msg}
+        ${o.staff.map((x, i) => `<div class="box"><b>${esc(x.title)}</b><span>+${esc(x.phone)} · ${x.on ? "вошёл: " + esc(x.on) : x.reg ? "сейчас не в системе" : "ещё не входил"}</span>
+          <div class="acts">${x.reg ? `<button data-reset="${i}">Сбросить пароль</button>` : ""}<button class="del" data-del="${i}">Удалить</button></div></div>`).join("")}
+        <h2>Добавить</h2><form id="sf"><label class="field">Имя или должность<input id="sName" maxlength="50" autocomplete="off" required></label>
+        <label class="field">Номер в Telegram<input id="sPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="+996" required></label>
+        <button class="primary">Добавить</button></form>`, "📅 Расписание");
+      $("sf").onsubmit = e => { e.preventDefault(); ownerDo({ do: "staff_add", title: $("sName").value, phone: $("sPhone").value }, "Добавлено. Пусть откроет haru.edu, выберет «Сотрудник» и даст номер."); };
+      document.querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => { const x = o.staff[b.dataset.reset];
+        if (await confirmTg(`Сбросить пароль: ${x.title}? Нужно будет войти по номеру и придумать новый.`)) ownerDo({ do: "staff_reset", key: x.key }, "Пароль сброшен."); });
+      document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { const x = o.staff[b.dataset.del];
+        if (await confirmTg(`Удалить: ${x.title}? Больше не сможет загружать расписание.`)) ownerDo({ do: "staff_del", key: x.key }, "Удалено."); });
+    } else {
+      const used = new Set(o.chats.map(c => c.g)), none = DATA.groups.filter(g => !used.has(g.id)), priv = Object.values(o.priv).reduce((a, b) => a + b, 0);
+      const t = nowLocal().iso, tomorrow = new Date(Date.parse(t.slice(0, 10) + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
+      shell(`${tabsHtml()}<h1>Чаты</h1><div class="sub">${plural(o.chats.length, "группа", "группы", "групп")}, в личке ${plural(priv, "студент", "студента", "студентов")}</div>${msg}
+        <div class="box"><b>🏖 Каникулы</b><span>${o.pause ? `Уведомления выключены. Бот снова начнёт писать ${dayRu(o.pause)}.` : "Бот не будет присылать расписание и напоминания до выбранного дня."}</span>
+        ${o.pause ? `<div class="acts"><button id="pOff">Включить уведомления сейчас</button></div>` : `<form id="pf" style="margin-top:10px"><label class="field">Первый учебный день<input type="date" id="pDay" min="${tomorrow}" required></label><button class="primary">Выключить уведомления</button></form>`}</div>
+        ${none.length ? `<h2>Ещё без бота</h2><div class="box"><span>${none.map(g => esc(g.name)).join(", ")}</span></div>` : ""}
+        <h2>Подключены</h2>${o.chats.map(c => `<div class="box"><b>${esc(c.title)}</b><span>${esc(gname(c.g))} · утром ${c.daily ? "да" : "нет"} · напоминания ${c.remind ? "да" : "нет"}</span></div>`).join("")}`, "📅 Расписание");
+      if ($("pOff")) $("pOff").onclick = () => ownerDo({ do: "pause", day: "" }, "Уведомления снова включены.");
+      if ($("pf")) $("pf").onsubmit = async e => { e.preventDefault(); const day = $("pDay").value;
+        if (await confirmTg(`Выключить уведомления во всех чатах до ${dayRu(day)}?`)) ownerDo({ do: "pause", day }, "Готово, уведомления выключены."); };
+    }
+    bindTabs();
+  }
   function renderAdmin() {
     const d = adminData;
     if (!d) return shell(`<div class="loading">Загрузка...</div>`, "📅 Расписание");
     if (d.offline) return shell(`<div class="loading">Нет связи. Проверь интернет.</div>`, "📅 Расписание");
-    shell(`<h1>Загрузка расписания</h1><div class="sub">${esc(d.title)}${d.online ? "" : " · сервер сейчас выключен, файлы подождут в очереди"}</div>
+    if (d.own && tab !== "files") return renderOwner();
+    shell(`${tabsHtml()}<h1>Загрузка расписания</h1><div class="sub">${esc(d.title)}${d.online ? "" : " · сервер сейчас выключен, файлы подождут в очереди"}</div>
       <label class="drop${adminBusy ? " busy" : ""}"><b>Выбрать файл</b><span>Word, Excel, PDF или фото. Можно и просто кинуть файл в чат с ботом.</span><input type="file" id="admFile" multiple></label>
       ${adminMsg ? `<div class="msg ${adminMsg.c || ""}" role="status">${esc(adminMsg.t)}</div>` : ""}
       ${(d.uploads || []).length ? `<h2>Последние файлы</h2>` + d.uploads.map(u => `<div class="up ${UP[u.st] ? u.st : "wait"}"><div class="n">${esc(u.name)}</div>
         <div class="i"><b>${UP[u.st] || ""}</b> · ${new Date(u.at).toLocaleString("ru", { timeZone: DATA.tz, day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}${u.text ? "\n" + esc(u.text) : ""}</div></div>`).join("") : ""}
+      ${!d.own && d.count ? `<div class="sub" style="margin-top:22px">Бот подключён: ${plural(d.count.groups, "группа", "группы", "групп")}, в личке ${plural(d.count.priv, "студент", "студента", "студентов")}. Когда расписание обновится, бот тебе напишет.</div>` : ""}
       <button class="quiet" id="admOut">Выйти</button>`, "📅 Расписание");
     document.getElementById("admOut").onclick = logout;
+    bindTabs();
     const f = document.getElementById("admFile");
     f.onchange = () => f.files.length && sendFiles([...f.files]);
   }
