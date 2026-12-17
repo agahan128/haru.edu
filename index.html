@@ -153,6 +153,7 @@
   .foot { text-align: center; color: var(--hint); font-size: 12px; margin-top: 18px; }
 
   /* ---------- выбор группы */
+  [hidden] { display: none !important; }
   .sheet-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, .35); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
   .sheet {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--card);
@@ -165,6 +166,9 @@
   .sheet h2 { margin: 0 4px 12px; font-size: 17px; }
   .glist { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .gbtn { padding: 13px 4px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); font-weight: 600; text-align: center; }
+  .courses { display: flex; gap: 4px; padding: 3px; margin-bottom: 12px; border-radius: 12px; background: var(--chip); border: 1px solid var(--border); }
+  .courses button { flex: 1; min-height: 38px; border-radius: 9px; font-weight: 600; font-size: 14px; color: var(--hint); white-space: nowrap; }
+  .courses button.on { background: var(--raised); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
   .gbtn.sel { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 
   .welcome { padding: 40px 18px; text-align: center; }
@@ -173,7 +177,19 @@
   .welcome p { color: var(--hint); margin: 8px 0 22px; }
 
   /* ---------- админ-раздел */
-  .adminlink { display: block; margin: 10px auto 0; padding: 8px 12px; color: var(--hint); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+  .roles { padding: 56px 18px 0; }
+  .roles .logo { font-size: 28px; font-weight: 800; letter-spacing: -.5px; } .roles .logo span { color: var(--accent); }
+  .roles p { margin: 6px 0 24px; color: var(--hint); }
+  .role { display: flex; align-items: center; gap: 14px; width: 100%; padding: 18px 16px; margin-bottom: 10px; text-align: left;
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
+  .role i { font-style: normal; font-size: 28px; } .role b { display: block; font-size: 17px; } .role span { color: var(--hint); font-size: 13px; }
+  .role:active { border-color: var(--accent); }
+  .field { display: block; margin-bottom: 12px; font-size: 13px; color: var(--hint); }
+  .field input { display: block; width: 100%; margin-top: 5px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--raised); color: var(--text); font: inherit; font-size: 16px; user-select: text; }
+  .field input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .primary:disabled { opacity: .6; }
+  .quiet { display: block; margin: 22px auto 0; padding: 10px 14px; color: var(--hint); font-size: 14px; }
   .adm h1 { margin: 14px 4px 4px; font-size: 22px; }
   .adm .sub { margin: 0 4px 14px; color: var(--hint); font-size: 14px; }
   .drop { display: block; width: 100%; padding: 26px 16px; border-radius: var(--radius); border: 1.5px dashed var(--accent);
@@ -189,7 +205,7 @@
   .up .n { font-weight: 600; overflow-wrap: anywhere; }
   .up .i { margin-top: 3px; font-size: 13px; color: var(--hint); white-space: pre-line; overflow-wrap: anywhere; }
   .up .i b { font-weight: 600; } .up.done .i b { color: var(--green); } .up.fail .i b { color: var(--red); } .up.wait .i b, .up.work .i b { color: var(--link); }
-  .primary { padding: 12px 18px; border-radius: 12px; background: var(--accent); color: var(--accent-text); font-weight: 600; }
+  .primary { width: 100%; padding: 13px 18px; border-radius: 12px; background: var(--accent); color: var(--accent-text); font-weight: 600; }
 
   .loading { padding: 80px 0; text-align: center; color: var(--hint); }
   .fade { animation: fade .18s ease; }
@@ -204,6 +220,7 @@
   <div class="sheet" id="sheet">
     <div class="grip"></div>
     <h2>Выбери группу</h2>
+    <div class="courses" id="courses" role="group" aria-label="Курс" hidden></div>
     <div class="glist" id="glist"></div>
   </div>
 </div>
@@ -321,7 +338,7 @@
 
   // ---------- отрисовка
   function render() {
-    if (adminOpen) return;
+    if (screen) return;
     const app = document.getElementById("app");
     if (!group) {
       app.innerHTML = `<div class="welcome fade"><div class="logo">haru<span>.edu</span></div>
@@ -351,6 +368,7 @@
         <div class="row group-row">
           <button class="chip" id="groupBtn">${esc(group.name)}<span class="caret"></span></button>
           <span class="spacer"></span>
+          ${isStaff() ? `<button class="chip pdf" id="staffBtn">📤 Загрузить</button>` : ""}
           ${group.pdf ? `<button class="chip pdf" id="pdfBtn">📄 PDF</button>` : ""}
         </div>
         <div class="row weeknav">
@@ -363,6 +381,8 @@
       <main id="main" class="fade">${renderDay(selDate, now)}</main>`;
 
     document.getElementById("groupBtn").onclick = () => openSheet(false);
+    const stf = document.getElementById("staffBtn");
+    if (stf) stf.onclick = openStaff;
     const pdf = document.getElementById("pdfBtn");
     if (pdf) pdf.onclick = openPdf;
     document.getElementById("prevW").onclick = () => go(addDays(selDate, -7), "impact");
@@ -419,7 +439,7 @@
     });
     return html + foot();
   }
-  const foot = () => `<div class="foot">Обновлено ${esc(DATA.updated_text)}${canAdmin ? `<button class="adminlink" data-admin>Вход для админов</button>` : ""}</div>`;
+  const foot = () => `<div class="foot">Обновлено ${esc(DATA.updated_text)}</div>`;
 
   function go(iso, kind) {
     if (iso === selDate) return;
@@ -434,36 +454,86 @@
     if (inTg) tg.openLink(url); else window.open(url, "_blank");
   }
 
-  // ---------- админ-раздел: загрузка файлов. Войти можно только в личке с ботом, здесь пароль не спрашиваем.
+  // ---------- роль: один раз при первом запуске выбираем «Студент» или «Сотрудник»
   const API = "https://script.google.com/macros/s/AKfycbwiwc5jEXvwxNVSkpPSeQ8-wy9b_oa8Jtbv5BR0GTaKQxtk5OWWvFOVMBNyYgGW2lqB/exec?app=1";
-  const unsafe = (inTg && tg.initDataUnsafe) || {};
-  // из групп (ссылка под закрепом) вход для админов не показываем
-  const canAdmin = inTg && !unsafe.start_param && !unsafe.chat && !/group|channel/.test(unsafe.chat_type || "");
-  let adminOpen = false, adminMsg = null, adminBusy = false, adminData = null, adminTimer = null;
+  const unsafe = (inTg && tg.initDataUnsafe) || {}, startParam = unsafe.start_param || "";
+  // открыли из группы (кнопка под закрепом): сразу расписание, роль не спрашиваем
+  const fromGroup = !!unsafe.chat || /group|channel/.test(unsafe.chat_type || "") || (startParam && startParam !== "staff");
+  const wantStaff = startParam === "staff" || new URLSearchParams(location.search).has("staff");
+  const getRole = () => localStorage.getItem("haru.role");
+  const setRole = r => localStorage.setItem("haru.role", r);
+  const isStaff = () => inTg && !fromGroup && getRole() === "staff";
+  let screen = "", adminMsg = null, adminBusy = false, adminData = null, adminTimer = null;   // screen: "" - расписание, role, login, staff
   const UP = { wait: "В очереди", work: "Читаю файл", done: "Готово", fail: "Не получилось" };
 
   async function api(body) {
     const r = await fetch(API, { method: "POST", body: JSON.stringify({ initData: tg.initData, ...body }) });
     return r.json();
   }
-  function openAdmin() {
-    adminOpen = true; adminMsg = null; adminData = null;
-    haptic("impact");
-    tg.BackButton.show(); tg.BackButton.onClick(closeAdmin);
+  const shell = (body, back) => {
+    document.getElementById("app").innerHTML = `<div class="top"><div class="row">${back ? `<button class="chip" id="admBack">${back}</button>` : `<div class="brand"><b>haru</b><span class="dot">.</span>edu</div>`}
+      <span class="spacer"></span>${themeSwitch()}</div></div><main class="adm">${body}</main>`;
+    const b = document.getElementById("admBack");
+    if (b) b.onclick = () => screen === "login" ? showRoles() : showSchedule();
+  };
+  function showSchedule() { screen = ""; clearInterval(adminTimer); render(); window.scrollTo(0, 0); }
+  function showRoles() {
+    screen = "role";
+    document.getElementById("app").innerHTML = `<div class="roles fade"><div class="logo">haru<span>.edu</span></div><p>Расписание Колледжа КРСУ. Кто ты?</p>
+      <button class="role" id="rStudent"><i>🎓</i><div><b>Студент</b><span>Смотреть расписание своей группы</span></div></button>
+      <button class="role" id="rStaff"><i>💼</i><div><b>Сотрудник</b><span>Загружать расписание, нужен логин и пароль</span></div></button></div>`;
+    document.getElementById("rStudent").onclick = () => { setRole("student"); haptic("impact"); showSchedule(); };
+    document.getElementById("rStaff").onclick = () => { haptic("impact"); openStaff(); };
+  }
+  // С кнопки под полем ввода Telegram не говорит приложению, кто его открыл. Тогда открываемся заново по своей ссылке.
+  function openStaff() {
+    if (!tg.initData) return tg.openTelegramLink("https://t.me/krsu_schedule_bot/haru?startapp=staff");
+    if (getRole() !== "staff") return showLogin();
+    screen = "staff"; adminMsg = null;
     renderAdmin(); window.scrollTo(0, 0);
     loadAdmin();
-    adminTimer = setInterval(loadAdmin, 20000);
+    clearInterval(adminTimer); adminTimer = setInterval(loadAdmin, 20000);
   }
-  function closeAdmin() {
-    adminOpen = false; clearInterval(adminTimer);
-    tg.BackButton.offClick(closeAdmin); tg.BackButton.hide();
-    render();
+  function showLogin(err) {
+    screen = "login"; clearInterval(adminTimer);
+    shell(`<h1>Вход для сотрудника</h1><div class="sub">Нужно один раз, дальше haru тебя запомнит.</div>
+      <form id="lf"><label class="field">Логин<input id="lLogin" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+      <label class="field">Пароль<input id="lPass" name="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary" id="lGo">Войти</button><div class="msg err" id="lErr" role="alert">${esc(err || "")}</div></form>`, "‹ Назад");
+    if (!err) api({ do: "me" }).then(d => {   // уже входил раньше: пароль второй раз не спрашиваем
+      if (d.admin && screen === "login") { setRole("staff"); adminData = d; openStaff(); }
+    }).catch(() => {});
+    document.getElementById("lf").onsubmit = e => { e.preventDefault(); doLogin(); };
+  }
+  const askPhone = () => new Promise(ok => { try { tg.requestContact(r => ok(!!r)); } catch (e) { ok(false); } });
+  async function doLogin() {
+    const $ = id => document.getElementById(id), go = $("lGo"), say = t => { if ($("lErr")) $("lErr").textContent = t; };
+    const req = { do: "login", login: $("lLogin").value, pass: $("lPass").value };
+    go.disabled = true; go.textContent = "Проверяю..."; say("");
+    let d;
+    try {
+      d = await api(req);
+      if (d.need === "phone") {           // номер подтверждает сам Telegram, одно нажатие
+        if (!await askPhone()) d = { error: "Без номера войти нельзя. Нажми «Войти» ещё раз и разреши отправить номер." };
+        for (let i = 0; i < 8 && d.need === "phone"; i++) { await new Promise(r => setTimeout(r, 1500)); d = await api(req); }
+        if (d.need === "phone") d = { error: "Номер не дошёл до бота. Попробуй ещё раз." };
+      }
+    } catch (e) { d = { error: "Нет связи. Проверь интернет." }; }
+    if (screen !== "login") return;
+    if (d.admin) { setRole("staff"); adminData = d; return openStaff(); }
+    go.disabled = false; go.textContent = "Войти"; say(d.error || "Не получилось войти.");
   }
   async function loadAdmin() {
     if (adminBusy) return;
-    try { const d = tg.initData ? await api({ do: "me" }) : { admin: false }; if (!adminBusy) adminData = d; }
-    catch (e) { if (!adminData) adminData = { offline: true }; }
-    if (adminOpen && !adminBusy) renderAdmin();
+    let d;
+    try { d = await api({ do: "me" }); } catch (e) { d = adminData && adminData.admin ? adminData : { offline: true }; }
+    if (adminBusy || screen !== "staff") return;
+    if (!d.admin && !d.offline) { localStorage.removeItem("haru.role"); return showLogin("Нужно войти заново."); }
+    adminData = d; renderAdmin();
+  }
+  async function logout() {
+    try { await api({ do: "logout" }); } catch (e) { adminMsg = { t: "Нет связи, выйти не получилось.", c: "err" }; return renderAdmin(); }
+    localStorage.removeItem("haru.role"); adminData = null; clearInterval(adminTimer); showRoles();
   }
   async function sendFiles(files) {
     adminBusy = true;
@@ -475,40 +545,45 @@
         if (f.size > 10 * 1048576) throw new Error("больше 10 МБ, пришли его боту в личку");
         const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = no; r.readAsDataURL(f); });
         const d = await api({ do: "upload", name: f.name, data });
-        if (!d.admin) { adminData = d; throw new Error("нужно войти заново"); }
+        if (!d.admin) { adminBusy = false; localStorage.removeItem("haru.role"); return showLogin("Нужно войти заново."); }
         if (d.error) throw new Error(d.error);
         adminData = d; sent++;
       } catch (e) { bad.push(`${f.name}: ${e.message || "ошибка сети"}`); }
     }
     adminBusy = false;
     adminMsg = bad.length ? { t: "Не отправилось. " + bad.join("; "), c: "err" } : { t: sent > 1 ? "Файлы приняты. Напишу в чат, когда расписания обновятся." : "Файл принят. Напишу в чат, когда расписание обновится.", c: "ok" };
-    if (adminOpen) renderAdmin();
+    if (screen === "staff") renderAdmin();
   }
   function renderAdmin() {
     const d = adminData;
-    let body;
-    if (!d) body = `<div class="loading">Проверяю доступ...</div>`;
-    else if (d.offline) body = `<div class="loading">Нет связи. Проверь интернет.</div>`;
-    else if (!d.admin) body = `<h1>Вход для админов</h1><div class="sub">Войти можно в личке с ботом: номер, логин и пароль. После этого раздел откроется кнопкой из чата.</div>
-      <button class="primary" id="admLogin">Войти через бота</button>`;
-    else body = `<h1>Загрузка расписания</h1><div class="sub">${esc(d.title)}${d.online ? "" : " · сервер сейчас выключен, файлы подождут в очереди"}</div>
-      <label class="drop${adminBusy ? " busy" : ""}"><b>Выбрать файл</b><span>Word, Excel, PDF или фото. Остальное сделаю сам.</span><input type="file" id="admFile" multiple></label>
+    if (!d) return shell(`<div class="loading">Загрузка...</div>`, "📅 Расписание");
+    if (d.offline) return shell(`<div class="loading">Нет связи. Проверь интернет.</div>`, "📅 Расписание");
+    shell(`<h1>Загрузка расписания</h1><div class="sub">${esc(d.title)}${d.online ? "" : " · сервер сейчас выключен, файлы подождут в очереди"}</div>
+      <label class="drop${adminBusy ? " busy" : ""}"><b>Выбрать файл</b><span>Word, Excel, PDF или фото. Можно и просто кинуть файл в чат с ботом.</span><input type="file" id="admFile" multiple></label>
       ${adminMsg ? `<div class="msg ${adminMsg.c || ""}" role="status">${esc(adminMsg.t)}</div>` : ""}
       ${(d.uploads || []).length ? `<h2>Последние файлы</h2>` + d.uploads.map(u => `<div class="up ${UP[u.st] ? u.st : "wait"}"><div class="n">${esc(u.name)}</div>
-        <div class="i"><b>${UP[u.st] || ""}</b> · ${new Date(u.at).toLocaleString("ru", { timeZone: DATA.tz, day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}${u.text ? "\n" + esc(u.text) : ""}</div></div>`).join("") : ""}`;
-    document.getElementById("app").innerHTML = `<div class="top"><div class="row"><button class="arrow" id="admBack" aria-label="Назад к расписанию">‹</button>
-      <div class="brand"><b>haru</b><span class="dot">.</span>edu</div><span class="spacer"></span>${themeSwitch()}</div></div><main class="adm">${body}</main>`;
-    document.getElementById("admBack").onclick = closeAdmin;
-    const l = document.getElementById("admLogin"), f = document.getElementById("admFile");
-    if (l) l.onclick = () => { tg.openTelegramLink("https://t.me/krsu_schedule_bot?start=admin"); tg.close(); };
-    if (f) f.onchange = () => f.files.length && sendFiles([...f.files]);
+        <div class="i"><b>${UP[u.st] || ""}</b> · ${new Date(u.at).toLocaleString("ru", { timeZone: DATA.tz, day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}${u.text ? "\n" + esc(u.text) : ""}</div></div>`).join("") : ""}
+      <button class="quiet" id="admOut">Выйти</button>`, "📅 Расписание");
+    document.getElementById("admOut").onclick = logout;
+    const f = document.getElementById("admFile");
+    f.onchange = () => f.files.length && sendFiles([...f.files]);
   }
-  document.addEventListener("click", e => { if (e.target.closest("[data-admin]")) openAdmin(); });
 
   // ---------- выбор группы
-  function openSheet(forced) {
-    const list = document.getElementById("glist");
-    list.innerHTML = DATA.groups.map(g =>
+  // ДГ-26 поступила в 2026: в 2026-2027 учебном году это 1 курс. 0 - по названию не понять.
+  function courseOf(name) {
+    const m = /(\d{2})\D*$/.exec(name), [y, mo] = nowLocal().iso.split("-").map(Number);
+    const k = m ? (mo >= 8 ? y : y - 1) % 100 - m[1] + 1 : 0;
+    return k >= 1 && k <= 6 ? k : 0;
+  }
+  function renderSheet(course) {
+    const ks = [...new Set(DATA.groups.map(g => courseOf(g.name)))].sort((a, b) => (a || 99) - (b || 99));
+    if (!ks.includes(course)) course = ks[0];
+    const tabs = document.getElementById("courses"), list = document.getElementById("glist");
+    tabs.hidden = ks.length < 2;
+    tabs.innerHTML = ks.map(k => `<button class="${k === course ? "on" : ""}" aria-pressed="${k === course}" data-k="${k}">${k ? k + " курс" : "Другие"}</button>`).join("");
+    tabs.querySelectorAll("button").forEach(b => b.onclick = () => { haptic("select"); renderSheet(+b.dataset.k); });
+    list.innerHTML = DATA.groups.filter(g => courseOf(g.name) === course).map(g =>
       `<button class="gbtn${group && g.id === group.id ? " sel" : ""}" data-id="${g.id}">${esc(g.name)}</button>`).join("");
     list.querySelectorAll(".gbtn").forEach(b => b.onclick = () => {
       setGroup(DATA.groups.find(g => String(g.id) === b.dataset.id));
@@ -516,6 +591,9 @@
       closeSheet();
       render();
     });
+  }
+  function openSheet(forced) {
+    renderSheet(group ? courseOf(group.name) : 1);
     document.getElementById("sheetWrap").classList.add("open");
     document.getElementById("sheetBg").onclick = forced ? null : closeSheet;
     if (inTg && !forced) { tg.BackButton.show(); tg.BackButton.onClick(closeSheet); }
@@ -532,7 +610,7 @@
     tx = e.touches[0].clientX; ty = e.touches[0].clientY;
   }, { passive: true });
   document.addEventListener("touchend", e => {
-    if (tx === null || !group || adminOpen) return;
+    if (tx === null || !group || screen) return;
     const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
     tx = null;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
@@ -551,7 +629,10 @@
       selDate = nowLocal().iso;
       group = pickInitialGroup();
       if (group) setGroup(group);
-      if (canAdmin && new URLSearchParams(location.search).get("admin")) openAdmin(); else render();
+      if (inTg && !fromGroup && wantStaff) openStaff();
+      else if (inTg && !fromGroup && !getRole()) showRoles();
+      else if (isStaff() && tg.initData) openStaff();
+      else render();
       setInterval(() => { if (group) render(); }, 30000);
     })
     .catch(() => {
