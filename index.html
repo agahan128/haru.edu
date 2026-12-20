@@ -232,6 +232,19 @@
   .up .n { font-weight: 600; overflow-wrap: anywhere; }
   .up .i { margin-top: 3px; font-size: 13px; color: var(--hint); white-space: pre-line; overflow-wrap: anywhere; }
   .up .i b { font-weight: 600; } .up.done .i b { color: var(--green); } .up.fail .i b { color: var(--red); } .up.wait .i b, .up.work .i b { color: var(--link); }
+  .fbt { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 0 0 14px; }
+  .fbt button { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); text-align: left; font-size: 15px; }
+  .fbt button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); font-weight: 600; }
+  .fbt small { display: block; color: var(--hint); font-weight: 400; font-size: 12px; }
+  .fbshot { display: block; max-width: 120px; max-height: 120px; border-radius: 8px; }
+  .fbi { padding: 12px 14px; margin-bottom: 8px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); }
+  .fbi.new { border-color: var(--accent); }
+  .fbi .h { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; } .fbi .h b { font-size: 14px; } .fbi .h span { color: var(--hint); font-size: 12px; }
+  .fbi .tx { margin-top: 6px; white-space: pre-line; overflow-wrap: anywhere; font-size: 15px; }
+  .fbi .who, .fbi .an { margin-top: 6px; color: var(--hint); font-size: 13px; overflow-wrap: anywhere; } .fbi .an { white-space: pre-line; }
+  .fbi .acts { display: flex; gap: 18px; margin-top: 8px; flex-wrap: wrap; } .fbi .acts button { padding: 6px 0; color: var(--link); font-size: 14px; } .fbi .acts .del { color: var(--red); }
+  .fbi textarea { margin-top: 8px; }
+  .fbbtn { display: block; width: 100%; margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); color: var(--link); font-weight: 600; font-size: 15px; }
   .primary { width: 100%; padding: 13px 18px; border-radius: 12px; background: var(--accent); color: var(--accent-text); font-weight: 600; }
 
   .loading { padding: 80px 0; text-align: center; color: var(--hint); }
@@ -255,7 +268,7 @@
 <script>
 (() => {
   // Telegram держит старую копию страницы. Если на сайте уже новая версия, открываем её (один раз на версию).
-  const VER = "0b2e0a0cfa";
+  const VER = "9d0eacd0c4";
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(v => {
     v = v.trim();
     const u = new URL(location.href);
@@ -356,7 +369,7 @@
   function pickInitialGroup() {
     const sp = (inTg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || "";
     const qs = new URLSearchParams(location.search).get("g");
-    const fromLink = (sp.match(/^g(\d+)$/) || [])[1] || qs;
+    const fromLink = (sp.match(/^(?:g|fb)(\d+)$/) || [])[1] || qs;
     const saved = localStorage.getItem("haru.group");
     const id = fromLink || saved;
     return DATA.groups.find(g => String(g.id) === String(id)) || null;
@@ -474,7 +487,7 @@
     });
     return html + foot();
   }
-  const foot = () => `<div class="foot">Обновлено ${esc(DATA.updated_text)}</div>`;
+  const foot = () => `<button class="fbbtn" id="fbOpen">💬 Нашли ошибку? Сообщи</button><div class="foot">Обновлено ${esc(DATA.updated_text)}</div>`;
 
   function go(iso, kind) {
     if (iso === selDate) return;
@@ -493,8 +506,9 @@
   const API = "https://script.google.com/macros/s/AKfycbwiwc5jEXvwxNVSkpPSeQ8-wy9b_oa8Jtbv5BR0GTaKQxtk5OWWvFOVMBNyYgGW2lqB/exec?app=1";
   const unsafe = (inTg && tg.initDataUnsafe) || {}, startParam = unsafe.start_param || "";
   // открыли из группы (кнопка под закрепом): сразу расписание, роль не спрашиваем
-  const fromGroup = !!unsafe.chat || /group|channel/.test(unsafe.chat_type || "") || (startParam && startParam !== "staff");
-  const wantStaff = startParam === "staff" || new URLSearchParams(location.search).has("staff");
+  const fromGroup = !!unsafe.chat || /group|channel/.test(unsafe.chat_type || "") || (startParam && startParam !== "staff" && startParam !== "fbadm");
+  const wantStaff = startParam === "staff" || startParam === "fbadm" || new URLSearchParams(location.search).has("staff");
+  const wantFb = /^fb\d*$/.test(startParam);   // ссылка «Сообщить об ошибке» из группы
   const getRole = () => localStorage.getItem("haru.role");
   const setRole = r => localStorage.setItem("haru.role", r);
   const isStaff = () => inTg && !fromGroup && getRole() === "staff";
@@ -599,7 +613,7 @@
       localStorage.setItem("haru.gdef", String(d.g)); localStorage.setItem("haru.group", String(d.g));
       const dg = DATA && DATA.groups.find(x => String(x.id) === String(d.g)); if (dg) setGroup(dg);
     }
-    if (tab === "files" || !document.getElementById("tabs")) renderAdmin();   // в других разделах не стираем то, что человек печатает
+    if (tab === "files" || (tab === "fb" && !fbAns) || !document.getElementById("tabs")) renderAdmin();   // в других разделах не стираем то, что человек печатает
   }
   async function logout() {
     try { await api({ do: "logout" }); } catch (e) { adminMsg = { t: "Нет связи, выйти не получилось.", c: "err" }; return renderAdmin(); }
@@ -624,8 +638,79 @@
     adminMsg = bad.length ? { t: "Не отправилось. " + bad.join("; "), c: "err" } : { t: sent > 1 ? "Файлы приняты. Напишу в чат, когда расписания обновятся." : "Файл принят. Напишу в чат, когда расписание обновится.", c: "ok" };
     if (screen === "staff") renderAdmin();
   }
+  // ---------- отзывы: студент сообщает об ошибке в расписании, предлагает или жалуется
+  const FBT = { sched: ["🗓", "Ошибка в расписании", "Не та пара, кабинет, время"], idea: ["💡", "Предложение", "Как сделать бота удобнее"], bad: ["⚠️", "Жалоба", "Что-то работает не так"] };
+  const FB_DAYS = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"];
+  let fb = null;   // черновик формы
+  document.addEventListener("click", e => { if (!screen && e.target.closest && e.target.closest("#fbOpen")) { haptic("impact"); showFeedback(); } });
+  // фото сжимаем в телефоне: так быстрее и не упрёмся в лимиты
+  const shrink = f => new Promise((ok, no) => {
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      ok(c.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); no(new Error("bad image")); };
+    img.src = url;
+  });
+  function showFeedback(sent) {
+    if (!inTg || !tg.initData) return tg.openTelegramLink ? tg.openTelegramLink("https://t.me/krsu_schedule_bot/haru?startapp=fb" + (group ? group.id : "")) : null;
+    screen = "fb"; clearInterval(adminTimer);
+    if (!fb) fb = { t: "sched", g: group ? group.id : "", day: selDate && wd(selDate) < 6 ? String(wd(selDate)) : "", text: "", photo: null, pm: true, msg: null, busy: false };
+    const $ = id => document.getElementById(id);
+    if (sent) {
+      shell(`<div class="roles fade" style="min-height:60vh"><div class="logo" style="font-size:46px">✅</div><h1>Спасибо!</h1>
+        <p>Сообщение отправлено. ${fb.pm ? "Ответ придёт от бота в личку." : ""}${sent.left != null ? `<br>Сегодня можно отправить ещё ${sent.left}.` : ""}</p>
+        <button class="primary" id="fbDone">Вернуться к расписанию</button></div>`, "‹ Расписание");
+      fb = null;
+      $("fbDone").onclick = showSchedule;
+      return;
+    }
+    const opt = (v, n, cur) => `<option value="${v}"${String(v) === String(cur) ? " selected" : ""}>${esc(n)}</option>`;
+    shell(`<h1>Сообщить о проблеме</h1><div class="sub">Нашли ошибку в расписании или есть идея? Напиши, админы разберутся.</div>
+      <div class="fbt" id="fbT">${Object.keys(FBT).map(k => `<button type="button" data-t="${k}" class="${k === fb.t ? "on" : ""}" aria-pressed="${k === fb.t}"><span style="font-size:20px">${FBT[k][0]}</span><span>${FBT[k][1]}<small>${FBT[k][2]}</small></span></button>`).join("")}</div>
+      <form id="fbF">
+      ${fb.t === "sched" ? `<label class="field">Группа<select id="fbG">${opt("", "Не важно", fb.g)}${DATA.groups.map(g => opt(g.id, g.name, fb.g)).join("")}</select></label>
+      <label class="field">День<select id="fbD">${opt("", "Не важно", fb.day)}${FB_DAYS.map((n, i) => opt(i, n, fb.day)).join("")}</select></label>` : ""}
+      <label class="field">Что не так<textarea id="fbX" rows="5" maxlength="1000" placeholder="${fb.t === "sched" ? "Например: во вторник в 10:00 у нас не математика, а физика, кабинет 105" : "Опиши подробнее"}">${esc(fb.text)}</textarea></label>
+      ${fb.photo ? `<div class="attach"><img class="fbshot" src="${fb.photo}" alt="Фото"><span class="nm"></span><button type="button" id="fbDrop" aria-label="Убрать фото">✕</button></div>`
+        : `<label class="attach add">📷 Приложить фото или скриншот<input type="file" id="fbP" accept="image/*" hidden></label>`}
+      <label class="check"><input type="checkbox" id="fbPm"${fb.pm ? " checked" : ""}>Получить ответ от бота в личку</label>
+      ${fb.msg ? `<div class="msg err" role="status" style="margin:0 4px 14px">${esc(fb.msg)}</div>` : ""}
+      <button class="primary" id="fbGo"${fb.busy ? " disabled" : ""}>${fb.busy ? "Отправляю..." : "Отправить"}</button>
+      <div class="sub" style="margin-top:12px;text-align:center">Дежурный по расписанию не видит, кто написал. Имя видит только главный админ, чтобы ответить.</div></form>`, "‹ Расписание");
+    document.querySelectorAll("#fbT button").forEach(b => b.onclick = () => { fb.t = b.dataset.t; fb.msg = null; haptic("select"); showFeedback(); });
+    if ($("fbG")) $("fbG").onchange = e => fb.g = e.target.value;
+    if ($("fbD")) $("fbD").onchange = e => fb.day = e.target.value;
+    $("fbX").oninput = e => fb.text = e.target.value;
+    $("fbPm").onchange = e => fb.pm = e.target.checked;
+    if ($("fbP")) $("fbP").onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try { fb.photo = await shrink(f); fb.msg = null; } catch (err) { fb.msg = "Не получилось открыть фото, попробуй другое."; }
+      showFeedback();
+    };
+    if ($("fbDrop")) $("fbDrop").onclick = () => { fb.photo = null; showFeedback(); };
+    $("fbF").onsubmit = async e => {
+      e.preventDefault();
+      if (fb.busy) return;
+      if (fb.text.trim().length < 5) { fb.msg = "Напиши чуть подробнее, что не так."; return showFeedback(); }
+      if (fb.pm && tg.requestWriteAccess && !(unsafe.user && unsafe.user.allows_write_to_pm)) {
+        await new Promise(ok => { try { tg.requestWriteAccess(ok); } catch (err) { ok(); } });
+      }
+      fb.busy = true; fb.msg = null; showFeedback();
+      let d;
+      try { d = await api({ do: "fb_send", t: fb.t, text: fb.text, g: fb.t === "sched" ? fb.g : "", day: fb.t === "sched" ? fb.day : "", photo: fb.photo ? { data: fb.photo.split(",")[1] } : null }); }
+      catch (err) { d = { error: "Нет связи. Проверь интернет." }; }
+      fb.busy = false;
+      if (d && d.ok) { haptic("impact"); return showFeedback(d); }
+      fb.msg = (d && d.error) || "Не получилось отправить."; showFeedback();
+    };
+  }
+
   // ---------- разделы админа. Вкладку «Админы» видит только главный.
-  const TABS = { files: "Файлы", news: "Объявление", chats: "Чаты", staff: "Админы" };
+  const TABS = { files: "Файлы", fb: "Отзывы", news: "Объявление", chats: "Чаты", staff: "Админы" };
   let preview = false;   // главный админ смотрит экран обычного админа
   let tab = "files", draft = { text: "", to: "all", priv: false, file: null }, nonce = "";
   const BACK = "📅 Расписание";
@@ -635,9 +720,10 @@
     if (!d || !d.info || !(preview && d.owner)) return d;
     return { ...d, owner: false, uploads: [], title: "Админ", info: { ...d.info, staff: undefined } };
   }
+  const fbNew = d => ((d.info && d.info.fb) || []).filter(x => x.st === "new").length;
   const tabsHtml = d => `${preview ? `<div class="box look"><b>👀 Просмотр</b><span>Так приложение видит обычный админ. Кнопки здесь ничего не делают.</span><div class="acts"><button id="lookOff">Вернуться к себе</button></div></div>` : ""}
     <div class="courses" id="tabs" role="group" aria-label="Раздел">${Object.keys(TABS).filter(k => k !== "staff" || d.owner).map(k =>
-    `<button class="${k === tab ? "on" : ""}" aria-pressed="${k === tab}" data-t="${k}">${TABS[k]}</button>`).join("")}</div>`;
+    `<button class="${k === tab ? "on" : ""}" aria-pressed="${k === tab}" data-t="${k}">${TABS[k]}${k === "fb" && fbNew(d) ? ` · ${fbNew(d)}` : ""}</button>`).join("")}</div>`;
   function bindTabs() {
     document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { tab = b.dataset.t; adminMsg = null; haptic("select"); renderAdmin(); window.scrollTo(0, 0); });
     const off = document.getElementById("lookOff");
@@ -752,6 +838,38 @@
       if (await confirmTg(`Удалить: ${x.title}, +${x.phone}? Доступ к админке пропадёт сразу.`)) adminDo({ do: "staff_del", key: x.key }, "Удалено."); });
   }
 
+  // отзывы студентов. Обычный админ видит только ошибки в расписании и без имён.
+  let fbAns = null, fbAnsText = "", fbAll = false;
+  function renderFb(d, msg, $) {
+    const all = (d.info.fb || []), list = fbAll ? all : all.filter(x => x.st === "new");
+    const when = t => new Date(t).toLocaleString("ru", { timeZone: DATA.tz, day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+    shell(`${tabsHtml(d)}<h1>Отзывы</h1><div class="sub">${d.owner ? "Сообщения студентов из приложения. Дежурный видит только ошибки в расписании и без имён." : "Студенты сообщают об ошибках в расписании. Проверь и исправь файл, потом нажми «Решено»: студенту придёт спасибо."}</div>${msg}
+      <div class="courses" id="fbF" role="group" aria-label="Показать"><button class="${fbAll ? "" : "on"}" data-a="0">Новые · ${all.filter(x => x.st === "new").length}</button><button class="${fbAll ? "on" : ""}" data-a="1">Все · ${all.length}</button></div>
+      ${list.length ? list.map(x => { const g = groupOf(x.g);
+        return `<div class="fbi ${x.st}"><div class="h"><b>${FBT[x.t] ? FBT[x.t][0] + " " + FBT[x.t][1] : ""}</b>${g ? `<span class="tag grp">${esc(g.name)}</span>` : ""}${x.day != null && FB_DAYS[x.day] ? `<span>${FB_DAYS[x.day]}</span>` : ""}<span>${when(x.at)}</span></div>
+          <div class="tx">${esc(x.text)}</div>
+          ${x.ph ? `<div class="who">📷 Фото пришло в чат с ботом</div>` : ""}
+          ${d.owner && x.name ? `<div class="who">От: ${esc(x.name)}${x.un ? " (@" + esc(x.un) + ")" : ""}</div>` : ""}
+          ${x.ans ? `<div class="an">💬 Ответ: ${esc(x.ans)}</div>` : ""}
+          ${x.st === "done" ? `<div class="who" style="color:var(--green)">✓ Решено${x.by ? ", " + esc(x.by) : ""}</div>` : ""}
+          ${fbAns === x.id ? `<textarea id="fbA" rows="3" maxlength="2000" placeholder="Ответ придёт студенту от бота">${esc(fbAnsText)}</textarea>
+            <div class="acts"><button data-send="${x.id}">Отправить ответ</button><button data-cancel="1">Отмена</button></div>`
+          : `<div class="acts">${x.st === "new" ? `<button data-done="${x.id}">✅ Решено</button>` : ""}${d.owner ? `<button data-ans="${x.id}">💬 Ответить</button><button class="del" data-block="${x.id}">🚫 Заблокировать</button>` : ""}</div>`}</div>`; }).join("")
+        : `<div class="box"><span>${fbAll ? "Сообщений пока нет." : "Новых сообщений нет. Когда студент напишет, бот пришлёт уведомление."}</span></div>`}`, BACK);
+    document.querySelectorAll("#fbF button").forEach(b => b.onclick = () => { fbAll = b.dataset.a === "1"; haptic("select"); renderAdmin(); });
+    document.querySelectorAll("[data-done]").forEach(b => b.onclick = () => adminDo({ do: "fb_done", id: b.dataset.done }, "Отмечено. Студенту пришло спасибо."));
+    document.querySelectorAll("[data-ans]").forEach(b => b.onclick = () => { if (preview) return onlyLook(); fbAns = b.dataset.ans; fbAnsText = ""; renderAdmin(); const t = $("fbA"); if (t) t.focus(); });
+    document.querySelectorAll("[data-cancel]").forEach(b => b.onclick = () => { fbAns = null; renderAdmin(); });
+    if ($("fbA")) $("fbA").oninput = e => fbAnsText = e.target.value;
+    document.querySelectorAll("[data-send]").forEach(b => b.onclick = async () => {
+      if (!fbAnsText.trim()) return;
+      if (await adminDo({ do: "fb_reply", id: b.dataset.send, text: fbAnsText }, "Ответ отправлен.")) { fbAns = null; fbAnsText = ""; renderAdmin(); }
+    });
+    document.querySelectorAll("[data-block]").forEach(b => b.onclick = async () => {
+      if (await confirmTg("Заблокировать отправителя? Он больше не сможет присылать сообщения.")) adminDo({ do: "fb_block", id: b.dataset.block }, "Отправитель заблокирован.");
+    });
+  }
+
   // инструкция для админа: открывается из раздела «Файлы»
   function renderHelp(d) {
     const step = (n, t, x) => `<div class="hstep"><div class="n">${n}</div><div><b>${t}</b><p>${x}</p></div></div>`;
@@ -761,6 +879,9 @@
       ${step(2, "Подожди 2-5 минут", "Бот сам прочитает файл, сделает PDF для каждой группы и обновит расписание. Статус видно в «Последних файлах»: В очереди, Читаю файл, Готово.")}
       ${step(3, "Проверь отчёт", "Бот пришлёт, что изменилось у каждой группы, и новые PDF. Студенты сразу увидят новое расписание в боте и приложении.")}
       <div class="box"><b>Важно</b><span>Присылай расписание целиком, все страницы одним файлом. Если в файле только часть недели, бот такую группу не обновит и напишет об этом. Если сервер выключен, файл подождёт в очереди.</span></div>
+      <h2>Отзывы</h2>
+      ${step(1, "Бот пришлёт уведомление", "Когда студент сообщит об ошибке в расписании, бот напишет тебе. Кто именно написал, не показывается.")}
+      ${step(2, "Проверь и исправь", "Если ошибка есть, пришли исправленный файл как обычно. Потом в разделе «Отзывы» нажми «Решено»: студенту придёт спасибо.")}
       <h2>Объявление</h2>
       ${step(1, "Выбери, кому", "Всем группам, курсу или одной группе. Галочка «И студентам в личку» отправит ещё и тем, кто пользуется ботом лично.")}
       ${step(2, "Напиши текст и прикрепи файл", "Можно приложить приказ, фото или документ до 10 МБ.")}
@@ -781,7 +902,7 @@
     if (tab === "staff" && !d.owner) tab = "files";
     const msg = adminMsg ? `<div class="msg ${adminMsg.c || ""}" role="status" style="margin:0 4px 14px">${esc(adminMsg.t)}</div>` : "";
     if (d.info && tab !== "files") {
-      ({ news: renderNews, chats: renderChats, staff: renderStaff, help: renderHelp })[tab](d, msg, $);
+      ({ news: renderNews, chats: renderChats, staff: renderStaff, help: renderHelp, fb: renderFb })[tab](d, msg, $);
       return bindTabs();
     }
     shell(`${d.info ? tabsHtml(d) : ""}<h1>Загрузка расписания</h1><div class="sub">${esc(d.title)}${d.online ? "" : " · сервер сейчас выключен, файлы подождут в очереди"}</div>
@@ -859,7 +980,9 @@
       selDate = nowLocal().iso;
       group = pickInitialGroup();
       if (group) setGroup(group);
-      if (inTg && !fromGroup && wantStaff) openStaff();
+      if (startParam === "fbadm") tab = "fb";
+      if (wantFb) showFeedback();
+      else if (inTg && !fromGroup && wantStaff) openStaff();
       else if (inTg && !fromGroup && !getRole()) showRoles();
       else if (isStaff() && tg.initData) openStaff();
       else render();
