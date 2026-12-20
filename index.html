@@ -269,7 +269,7 @@
 <script>
 (() => {
   // Telegram держит старую копию страницы. Если на сайте уже новая версия, открываем её (один раз на версию).
-  const VER = "1d103b72ab";
+  const VER = "c375cd50ec";
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(v => {
     v = v.trim();
     const u = new URL(location.href);
@@ -360,7 +360,9 @@
     if (l.weeks === "even") return n % 2 === 0;
     return l.weeks.includes(n);
   }
+  const holidayOn = iso => (DATA.holidays || []).find(h => h.from <= iso && iso <= h.to);
   function lessonsOn(g, iso) {
+    if (holidayOn(iso)) return [];
     if (g.overrides && g.overrides[iso]) return g.overrides[iso];
     const n = weekNo(g, iso);
     return (g.days[wd(iso)] || []).filter(l => onWeek(l, n));
@@ -443,6 +445,12 @@
     const ls = lessonsOn(group, iso);
     const title = `${DAY_FULL[wd(iso)]}, ${dnum(iso)} ${MONTHS[toD(iso).getUTCMonth()]}`;
     const rel = iso === now.iso ? "Сегодня · " : iso === addDays(now.iso, 1) ? "Завтра · " : iso < now.iso ? "Прошёл · " : "";
+    const hol = !ls.length && holidayOn(iso);
+    if (hol) {
+      const dm = x => `${dnum(x)} ${MONTHS[toD(x).getUTCMonth()]}`;
+      return `<div class="dayhead"><h1>${title}</h1><div class="sub">${rel}каникулы</div></div>
+        <div class="empty-day"><div class="big">🎄</div><div class="t">${esc(hol.title || "Каникулы")}</div><div>с ${dm(hol.from)} по ${dm(hol.to)}, пары начнутся ${dm(addDays(hol.to, 1))}</div></div>${foot()}`;
+    }
     if (!ls.length) {
       return `<div class="dayhead"><h1>${title}</h1><div class="sub">${rel}выходной</div></div>
         <div class="empty-day"><div class="big">🎉</div><div class="t">Пар нет</div><div>Можно отдыхать</div></div>${foot()}`;
