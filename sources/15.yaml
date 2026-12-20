@@ -1,0 +1,142 @@
+# Расписание группы ДС-23, импортировано из PDF.
+# Можно править вручную и загрузить снова через /upload.
+group: ДС-23
+days:
+  monday:
+  - pair: 1
+    time: 08:20-09:50
+    subject: ВДПМ
+    room: '101'
+    teacher: Кыштыбаева Т.А.
+  - pair: 2
+    time: 10:00-11:30
+    subject: ВДПМ
+    teacher: Кыштыбаева Т.А.
+  - pair: 3
+    time: 11:40-13:10
+    subject: Дизайн проектирование
+    teacher: Кыштыбаева Т.А.
+  - pair: 4
+    time: 13:30-15:00
+    subject: Дизайн проектирование
+    room: 101\1
+    teacher: Кыштыбаева Т.А.
+  - pair: 5
+    time: 15:10-16:40
+    subject: ВДПМ
+    teacher: Кыштыбаева Т.А.
+  tuesday:
+  - pair: 1
+    time: 08:20-09:50
+    subject: Экономика организации
+    room: '103'
+    teacher: Гусева Ю.В.
+  - pair: 2
+    time: 10:00-11:30
+    subject: Экономика организации
+    room: '103'
+    teacher: Гусева Ю.В.
+  - pair: 3
+    time: 11:40-13:10
+    subject: Иностранный язык
+    room: '106'
+    teacher: Лисицкая Ю.Г.
+  - pair: 4
+    time: 13:30-15:00
+    subject: Физическая культура
+    room: с\з
+    teacher: Грибанова Т.С.
+  wednesday:
+  - pair: 2
+    time: 10:00-11:30
+    subject: ОПиКГ
+    room: '409'
+    teacher: Нурова Г.И.
+  - pair: 3
+    time: 11:40-13:10
+    subject: ОПиКГ
+    teacher: Нурова Г.И.
+  - pair: 4
+    time: 13:30-15:00
+    subject: ОПиКГ
+    room: П2\3
+    teacher: Нурова Г.И.
+  - pair: 5
+    time: 15:10-16:40
+    subject: Методы расчета ТЭП
+    room: П2\3
+    teacher: Жолудева Л.Б.
+  thursday:
+  - pair: 1
+    time: 08:20-09:50
+    subject: ОКТОД
+    room: '101'
+    teacher: Шаршеналиев Ч.Ш.
+  - pair: 2
+    time: 10:00-11:30
+    subject: ОКТОД
+    room: '101'
+    teacher: Шаршеналиев Ч.Ш.
+  - pair: 3
+    time: 11:40-13:10
+    subject: Методы расчета ТЭП
+    room: '103'
+    teacher: Жолудева Л.Б.
+  - pair: 4
+    time: 13:30-15:00
+    subject: Основы управления качеством
+    room: '101'
+    teacher: Омурканова А.Т.
+  - pair: 5
+    time: 15:10-16:40
+    subject: Методы расчета ТЭП
+    room: П2\3
+    teacher: Жолудева Л.Б.
+  friday:
+  - pair: 1
+    time: 08:20-09:50
+    subject: Основы управления качеством
+    room: Дист
+    teacher: Омурканова А.Т.
+  - pair: 2
+    time: 10:00-11:30
+    subject: Основы управления качеством
+    room: Дист
+    teacher: Омурканова А.Т.
+  - pair: 4
+    time: 13:30-15:00
+    subject: Дизайн проектирование
+    teacher: Кыштыбаева Т.А.
+  - pair: 5
+    time: 15:10-16:40
+    subject: ВДПМ
+    teacher: Кыштыбаева Т.А.
+  saturday:
+  - pair: 1
+    time: 08:00-09:30
+    subject: ВДПМ
+    room: '408'
+    teacher: Кыштыбаева Т.А.
+  - pair: 2
+    time: 09:40-11:10
+    subject: Дизайн проектирование
+    room: '103'
+    teacher: Кыштыбаева Т.А.
+  - pair: 3
+    time: 11:20-12:50
+    subject: ВДПМ
+    room: '412'
+    teacher: Кыштыбаева Т.А.
+  - pair: 3
+    time: 11:20-12:50
+    subject: Дизайн проектирование
+    room: '412'
+    teacher: Кыштыбаева Т.А.
+  - pair: 4
+    time: 13:00-14:30
+    subject: ОПиКГ
+    teacher: Нурова Г.И.
+  - pair: 5
+    time: 14:40-16:10
+    subject: ОПиКГ
+    teacher: Нурова Г.И.

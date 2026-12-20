@@ -24,11 +24,6 @@ days:
     subject: Физическая культура
     room: с\з
     teacher: Грибанова Т.С.
-  - pair: 3
-    time: 11:40-13:10
-    subject: Биология
-    room: '105'
-    teacher: Осмонова М.А.
   - pair: 4
     time: 13:30-15:00
     subject: Физика. Астрономия
@@ -66,16 +61,6 @@ days:
     room: '107'
     teacher: Борсунбаев М.К.
   thursday:
-  - pair: 3
-    time: 11:40-13:10
-    subject: БЖД
-    room: '105'
-    teacher: Феоктистова Е.Н.
-  - pair: 4
-    time: 13:30-15:00
-    subject: Биология
-    room: 02\1
-    teacher: Осмонова М.А.
   - pair: 5
     time: 15:10-16:40
     subject: Математика
@@ -92,21 +77,11 @@ days:
     subject: История России
     room: 101\1
     teacher: Маткаримова М.Ю.
-  - pair: 2
-    time: 10:00-11:30
-    subject: Биология
-    room: 101\1
-    teacher: Осмонова М.А.
   - pair: 3
     time: 11:40-13:10
     subject: Кыргызская литература
     room: 101\1
     teacher: Чандыбаева Н.И.
-  - pair: 4
-    time: 13:30-15:00
-    subject: БЖД
-    room: '104'
-    teacher: Феоктистова Е.Н.
   saturday:
   - pair: 1
     time: 08:00-09:30

@@ -1,0 +1,104 @@
+# Расписание группы ДС-25, импортировано из PDF.
+# Можно править вручную и загрузить снова через /upload.
+group: ДС-25
+days:
+  monday:
+  - pair: 1
+    time: 08:20-09:50
+    subject: Математика
+    room: П2\3
+    teacher: Ургазиев А.Б.
+  - pair: 2
+    time: 10:00-11:30
+    subject: Математика
+    room: '107'
+    teacher: Ургазиев А.Б.
+  - pair: 3
+    time: 11:40-13:10
+    subject: Иностранный язык
+    room: '101'
+    teacher: Лисицкая Ю.Г.
+  - pair: 4
+    time: 13:30-15:00
+    subject: Рисунок с основами перспективы
+    room: 02\2
+    teacher: Шаршекеев А.Т.
+  tuesday:
+  - pair: 1
+    time: 08:20-09:50
+    subject: История России
+    room: '104'
+    teacher: Маткаримова М.Ю.
+  - pair: 2
+    time: 10:00-11:30
+    subject: Кырг. язык и литература
+    room: '104'
+    teacher: Мамытова Р.А.
+  - pair: 3
+    time: 11:40-13:10
+    subject: История России
+    room: '104'
+    teacher: Маткаримова М.Ю.
+  - pair: 4
+    time: 13:30-15:00
+    subject: Манасоведение
+    room: '104'
+    teacher: Галимова А.Р.
+  - pair: 5
+    time: 15:10-16:40
+    subject: Физическая культура
+    room: с\з
+    teacher: Грибанова Т.С.
+  wednesday:
+  - pair: 1
+    time: 08:20-09:50
+    subject: ОПиКГ
+    room: '408'
+    teacher: Нурова Г.И.
+  - pair: 2
+    time: 10:00-11:30
+    subject: Математика
+    room: '108'
+    teacher: Ургазиев А.Б.
+  - pair: 2
+    time: 10:00-11:30
+    subject: Дизайн проектирование
+    room: '108'
+    teacher: Кыштыбаева Т.А.
+  - pair: 3
+    time: 11:40-13:10
+    subject: Дизайн проектирование
+    room: '108'
+    teacher: Кыштыбаева Т.А.
+  thursday:
+  - pair: 2
+    time: 10:00-11:30
+    subject: Основы композиции
+    room: '107'
+    teacher: Алыбаева А.Ж.
+  - pair: 3
+    time: 11:40-13:10
+    subject: Материаловедение
+    room: '107'
+    teacher: Омурканова А.Т.
+  - pair: 4
+    time: 13:30-15:00
+    subject: ОКТОД
+    room: 101\1
+    teacher: Шаршеналиев Ч.Ш.
+  - pair: 5
+    time: 15:10-16:40
+    subject: Материаловедение
+    room: 101\1
+    teacher: Омурканова А.Т.
+  saturday:
+  - pair: 3
+    time: 11:20-12:50
+    subject: История России
+    room: '104'
+    teacher: Маткаримова М.Ю.
+  - pair: 4
+    time: 13:00-14:30
+    subject: История России
+    room: '104'
+    teacher: Маткаримова М.Ю.

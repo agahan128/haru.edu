@@ -34,27 +34,12 @@ days:
     subject: Математика
     room: 101\1
     teacher: Ургазиев А.Б.
-  - pair: 4
-    time: 13:30-15:00
-    subject: Биология
-    room: 101\1
-    teacher: Осмонова М.А.
-  - pair: 5
-    time: 15:10-16:40
-    subject: БЖД
-    room: 101\1
-    teacher: Феоктистова Е.Н.
   wednesday:
   - pair: 1
     time: 08:20-09:50
     subject: Введение в профессию
     room: 101\1
     teacher: Гусева Ю.В.
-  - pair: 2
-    time: 10:00-11:30
-    subject: Биология
-    room: 101\1
-    teacher: Осмонова М.А.
   - pair: 3
     time: 11:40-13:10
     subject: Мировая история
@@ -71,11 +56,6 @@ days:
     subject: Человек и общество
     room: 101\1
     teacher: Каримов Д.Б.
-  - pair: 2
-    time: 10:00-11:30
-    subject: Биология
-    room: П2/6
-    teacher: Осмонова М.А.
   friday:
   - pair: 3
     time: 11:40-13:10

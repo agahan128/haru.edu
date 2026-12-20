@@ -48,11 +48,6 @@ days:
     subject: Математика
     room: '107'
     teacher: Ургазиев А.Б.
-  - pair: 5
-    time: 15:10-16:40
-    subject: Биология
-    room: 02\1
-    teacher: Осмонова М.А.
   wednesday:
   - pair: 1
     time: 08:20-09:50
@@ -87,9 +82,9 @@ days:
   thursday:
   - pair: 1
     time: 08:20-09:50
-    subject: БЖД
-    room: '105'
-    teacher: Феоктистова Е.Н.
+    subject: Русский язык
+    room: 02\1
+    teacher: Степанова О.Н.
   - pair: 2
     time: 10:00-11:30
     subject: Физика. Астрономия
@@ -105,11 +100,6 @@ days:
     subject: Введение в специальность
     room: '105'
     teacher: Сариев У.Ч.
-  - pair: 5
-    time: 15:10-16:40
-    subject: Биология
-    room: '105'
-    teacher: Осмонова М.А.
   friday:
   - pair: 1
     time: 08:20-09:50
@@ -118,9 +108,9 @@ days:
     teacher: Маткаримова М.Ю.
   - pair: 2
     time: 10:00-11:30
-    subject: Биология
-    room: 101\1
-    teacher: Осмонова М.А.
+    subject: Русский язык
+    room: 02\1
+    teacher: Степанова О.Н.
   - pair: 3
     time: 11:40-13:10
     subject: Кыргызская литература
@@ -128,9 +118,14 @@ days:
     teacher: Чандыбаева Н.И.
   - pair: 4
     time: 13:30-15:00
-    subject: БЖД
-    room: '104'
-    teacher: Феоктистова Е.Н.
+    subject: Русский язык
+    room: 02\1
+    teacher: Степанова О.Н.
+  - pair: 5
+    time: 15:10-16:40
+    subject: Русский язык
+    room: 02\1
+    teacher: Степанова О.Н.
   saturday:
   - pair: 2
     time: 09:40-11:10

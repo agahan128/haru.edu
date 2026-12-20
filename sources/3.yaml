@@ -29,6 +29,11 @@ days:
     room: '101'
     teacher: Бакирова Ч.Б.
   tuesday:
+  - pair: 1
+    time: 08:20-09:50
+    subject: Биология
+    room: '101'
+    teacher: Осмонова М.А.
   - pair: 2
     time: 10:00-11:30
     subject: Биология
@@ -41,9 +46,12 @@ days:
     teacher: Алыбаева А.Ж.
   - pair: 4
     time: 13:30-15:00
-    subject: БЖД
-    room: '101'
-    teacher: Феоктистова Е.Н.
+    subject: География
+    teacher: Бакирова Ч.Б.
+  - pair: 5
+    time: 15:10-16:40
+    subject: География
+    teacher: Бакирова Ч.Б.
   wednesday:
   - pair: 1
     time: 08:20-09:50
@@ -71,6 +79,11 @@ days:
     room: '101'
     teacher: Степанова О.Н.
   thursday:
+  - pair: 1
+    time: 08:20-09:50
+    subject: Русский язык
+    room: 02\1
+    teacher: Степанова О.Н.
   - pair: 2
     time: 10:00-11:30
     subject: История России
@@ -84,12 +97,12 @@ days:
   - pair: 4
     time: 13:30-15:00
     subject: География
-    room: '104'
+    room: '101'
     teacher: Бакирова Ч.Б.
   - pair: 5
     time: 15:10-16:40
     subject: География
-    room: '104'
+    room: '101'
     teacher: Бакирова Ч.Б.
   friday:
   - pair: 2

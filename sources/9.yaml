@@ -5,19 +5,19 @@ days:
   monday:
   - pair: 1
     time: 08:20-09:50
-    subject: Биология
+    subject: Кыргызский язык
     room: '108'
-    teacher: Осмонова М.А.
+    teacher: Мамытова Р.А.
   - pair: 2
     time: 10:00-11:30
-    subject: Биология
-    room: П2/5
-    teacher: Осмонова М.А.
+    subject: Кыргызский язык
+    room: П2\5
+    teacher: Мамытова Р.А.
   tuesday:
   - pair: 1
     time: 08:20-09:50
     subject: Человек и общество
-    room: '105'
+    room: '107'
     teacher: Каримов Д.Б.
   - pair: 2
     time: 10:00-11:30
@@ -32,12 +32,12 @@ days:
   - pair: 4
     time: 13:30-15:00
     subject: Стилизация
-    room: '104'
+    room: '105'
     teacher: Алыбаева А.Ж.
   - pair: 5
     time: 15:10-16:40
     subject: Цветоведение
-    room: '104'
+    room: '105'
     teacher: Алыбаева А.Ж.
   wednesday:
   - pair: 3
@@ -48,73 +48,68 @@ days:
   - pair: 4
     time: 13:30-15:00
     subject: Литература
-    room: '105'
+    room: '107'
     teacher: Степанова О.Н.
   - pair: 5
     time: 15:10-16:40
     subject: Мировая история
-    room: '105'
+    room: '107'
     teacher: Борсунбаев М.К.
   thursday:
-  - pair: 4
-    time: 13:30-15:00
-    subject: БЖД
-    room: '107'
-    teacher: Феоктистова Е.Н.
   - pair: 5
     time: 15:10-16:40
     subject: Математика
-    room: '105'
+    room: '107'
     teacher: Турдалиева А.К.
   - pair: 6
     time: 16:50-18:20
     subject: Математика
-    room: '105'
+    room: '107'
     teacher: Турдалиева А.К.
   friday:
+  - pair: 1
+    time: 08:20-09:50
+    subject: Биология
+    room: '107'
+    teacher: Осмонова М.А.
   - pair: 2
     time: 10:00-11:30
     subject: Кыргызская литература
-    room: '105'
+    room: '107'
     teacher: Чандыбаева Н.И.
   - pair: 3
     time: 11:40-13:10
     subject: Биология
-    room: '105'
+    room: '107'
     teacher: Осмонова М.А.
   - pair: 4
     time: 13:30-15:00
     subject: Биология
-    room: '105'
+    room: '107'
     teacher: Осмонова М.А.
-  - pair: 5
-    time: 15:10-16:40
-    subject: БЖД
-    room: '105'
-    teacher: Феоктистова Е.Н.
   saturday:
   - pair: 1
     time: 08:00-09:30
     subject: Химия
-    room: '105'
+    room: '107'
     teacher: Карынбаева Э.А.
   - pair: 2
     time: 09:40-11:10
     subject: Химия
-    room: '105'
+    room: '107'
     teacher: Карынбаева Э.А.
   - pair: 3
     time: 11:20-12:50
     subject: Кыргыз жараны
-    room: '105'
+    room: '107'
     teacher: Турдумамбетов А.Ш.
   - pair: 4
     time: 13:00-14:30
     subject: Кыргызский язык
-    room: '105'
+    room: '107'
     teacher: Мамытова Р.А.
   - pair: 5
     time: 14:40-16:10
     subject: Математика
-    room: '105'
+    room: '107'
     teacher: Турдалиева А.К.

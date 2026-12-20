@@ -1,0 +1,98 @@
+# Расписание группы БУЭ-2-25, импортировано из PDF.
+# Можно править вручную и загрузить снова через /upload.
+group: БУЭ-2-25
+days:
+  monday:
+  - pair: 1
+    time: 08:20-09:50
+    subject: Экономика организации
+    room: '104'
+    teacher: Гусева Ю.В.
+  - pair: 2
+    time: 10:00-11:30
+    subject: Экономика организации
+    room: '104'
+    teacher: Гусева Ю.В.
+  - pair: 3
+    time: 11:40-13:10
+    subject: Основы бух.учета
+    teacher: Жолудева Л.Б.
+  - pair: 4
+    time: 13:30-15:00
+    subject: Основы бух.учета
+    teacher: Жолудева Л.Б.
+  tuesday:
+  - pair: 1
+    time: 08:20-09:50
+    subject: Кырг. язык и литература
+    room: '108'
+    teacher: Мамытова Р.А.
+  - pair: 2
+    time: 10:00-11:30
+    subject: Иностранный язык
+    room: '108'
+    teacher: Лисицкая Ю.Г.
+  - pair: 3
+    time: 11:40-13:10
+    subject: Манасоведение
+    room: '108'
+    teacher: Галимова А.Р.
+  - pair: 4
+    time: 13:30-15:00
+    subject: История России
+    room: '108'
+    teacher: Маткаримова М.Ю.
+  - pair: 5
+    time: 15:10-16:40
+    subject: История России
+    room: '108'
+    teacher: Маткаримова М.Ю.
+  wednesday:
+  - pair: 2
+    time: 10:00-11:30
+    subject: Выполнение работ по профессии «Кассир»
+    room: '104'
+    teacher: Жолудева Л.Б.
+  - pair: 3
+    time: 11:40-13:10
+    subject: Основы бух.учета
+    room: '104'
+    teacher: Жолудева Л.Б.
+  - pair: 4
+    time: 13:30-15:00
+    subject: Основы бух.учета
+    room: '104'
+    teacher: Жолудева Л.Б.
+  thursday:
+  - pair: 3
+    time: 11:40-13:10
+    subject: Физическая культура
+    room: с\з
+    teacher: Грибанова Т.С.
+  - pair: 4
+    time: 13:30-15:00
+    subject: История России
+    room: '101'
+    teacher: Маткаримова М.Ю.
+  friday:
+  - pair: 1
+    time: 08:20-09:50
+    subject: Основы бух.учета
+    room: '108'
+    teacher: Жолудева Л.Б.
+  - pair: 2
+    time: 10:00-11:30
+    subject: Основы бух.учета
+    room: '108'
+    teacher: Жолудева Л.Б.
+  saturday:
+  - pair: 2
+    time: 09:40-11:10
+    subject: ФДОиК
+    room: '105'
+    teacher: Борисенко Н.А.
+  - pair: 3
+    time: 11:20-12:50
+    subject: ФДОиК
+    room: '105'
+    teacher: Борисенко Н.А.
