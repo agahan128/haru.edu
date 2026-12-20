@@ -1,0 +1,25 @@
+name: Картинки расписания
+on:
+  schedule:
+    - cron: "10 18 * * *"   # 00:10 по Бишкеку: картинки на сегодня, завтра и неделю
+  workflow_dispatch:
+concurrency:
+  group: import
+  cancel-in-progress: false
+jobs:
+  cards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tools/requirements.txt
+      - run: pip install -r tools/requirements.txt
+      - name: Нарисовать и положить на Диск
+        env:
+          HARU_URL: ${{ secrets.HARU_URL }}
+          HARU_KEY: ${{ secrets.HARU_KEY }}
+        run: python tools/render_cards.py

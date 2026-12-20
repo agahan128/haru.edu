@@ -107,6 +107,11 @@ def main():
         return
     STATE.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
     build(state)
+    try:  # картинки для Telegram: до публикации, чтобы бот сразу взял новые
+        import render_cards
+        render_cards.main()
+    except Exception as e:  # noqa: BLE001
+        print("Картинки не получились:", type(e).__name__, e)
     git = lambda *a: subprocess.run(["git", "-C", str(ROOT), *a], check=True)  # noqa: E731
     git("add", "-A")
     git("commit", "-m", "Расписания с Google Диска: " + "; ".join(report)[:200])
