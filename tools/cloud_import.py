@@ -72,6 +72,8 @@ def build(state: dict):
     now = datetime.now(ZoneInfo(TZ))
     data = {"tz": TZ, "updated": now.isoformat(timespec="minutes"),
             "updated_text": f"{now.day} {MONTHS[now.month - 1]} в {now:%H:%M}", "groups": groups}
+    if (ROOT / "holidays.json").exists():  # каникулы: в эти дни пар нет и бот молчит
+        data["holidays"] = json.loads((ROOT / "holidays.json").read_text("utf-8"))
     (ROOT / "data.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 

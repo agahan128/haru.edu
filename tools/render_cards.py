@@ -49,7 +49,16 @@ def week_no(g: dict, d: date):
     return ((d - timedelta(d.weekday())) - (s - timedelta(s.weekday()))).days // 7 + 1
 
 
+HOLIDAYS: list[dict] = []
+
+
+def holiday(d: date):
+    return next((h for h in HOLIDAYS if h["from"] <= d.isoformat() <= h["to"]), None)
+
+
 def lessons_on(g: dict, d: date) -> list[dict]:
+    if holiday(d):
+        return []
     if d.isoformat() in (g.get("overrides") or {}):
         return g["overrides"][d.isoformat()]
     n = week_no(g, d)
@@ -94,7 +103,7 @@ def week_html(g: dict, mon: date, term: str) -> str:
     for i in range(6):
         ls = lessons_on(g, mon + timedelta(i))
         cols.append(f"<div class=d><div class=h style='background:{COLORS[i]}'>{DAY[i]}<span>{plural(len(ls)) if ls else ''}</span></div>"
-                    f"{lesson_rows(ls, False) or '<div class=no>Нет пар</div>'}</div>")
+                    f"{lesson_rows(ls, False) or ('<div class=no>🎄 Каникулы</div>' if holiday(mon + timedelta(i)) else '<div class=no>Нет пар</div>')}</div>")
     return f"""<!doctype html><meta charset=utf-8><style>{CSS}
 body{{width:1600px;padding:44px 48px}}
 .top{{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}}
@@ -187,6 +196,7 @@ def upload(name: str, png: bytes):
 def main():
     out = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else None
     data = json.loads((ROOT / "data.json").read_text("utf-8"))
+    HOLIDAYS[:] = data.get("holidays", [])
     today = datetime.now(TZ).date()
     todo = jobs(data, today)
     with ThreadPoolExecutor(4) as ex:
