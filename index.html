@@ -240,6 +240,7 @@
   .fbi { padding: 12px 14px; margin-bottom: 8px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); }
   .fbi.new { border-color: var(--accent); }
   .fbi .h { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; } .fbi .h b { font-size: 14px; } .fbi .h span { color: var(--hint); font-size: 12px; }
+  .fbi .h .tag.grp { color: #fff; }
   .fbi .tx { margin-top: 6px; white-space: pre-line; overflow-wrap: anywhere; font-size: 15px; }
   .fbi .who, .fbi .an { margin-top: 6px; color: var(--hint); font-size: 13px; overflow-wrap: anywhere; } .fbi .an { white-space: pre-line; }
   .fbi .acts { display: flex; gap: 18px; margin-top: 8px; flex-wrap: wrap; } .fbi .acts button { padding: 6px 0; color: var(--link); font-size: 14px; } .fbi .acts .del { color: var(--red); }
@@ -268,7 +269,7 @@
 <script>
 (() => {
   // Telegram держит старую копию страницы. Если на сайте уже новая версия, открываем её (один раз на версию).
-  const VER = "9d0eacd0c4";
+  const VER = "1d103b72ab";
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(v => {
     v = v.trim();
     const u = new URL(location.href);
