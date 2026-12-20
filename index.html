@@ -255,7 +255,7 @@
 <script>
 (() => {
   // Telegram держит старую копию страницы. Если на сайте уже новая версия, открываем её (один раз на версию).
-  const VER = "2e9700fb3b";
+  const VER = "0b2e0a0cfa";
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(v => {
     v = v.trim();
     const u = new URL(location.href);
@@ -594,6 +594,11 @@
     if (adminBusy || screen !== "staff") return;
     if (!d.admin && !d.offline) { localStorage.removeItem("haru.role"); return showLogin("Нужно войти заново."); }
     adminData = d;
+    // группа по умолчанию из бота: ставим один раз, дальше человек может выбрать другую сам
+    if (d.g != null && localStorage.getItem("haru.gdef") !== String(d.g)) {
+      localStorage.setItem("haru.gdef", String(d.g)); localStorage.setItem("haru.group", String(d.g));
+      const dg = DATA && DATA.groups.find(x => String(x.id) === String(d.g)); if (dg) setGroup(dg);
+    }
     if (tab === "files" || !document.getElementById("tabs")) renderAdmin();   // в других разделах не стираем то, что человек печатает
   }
   async function logout() {
