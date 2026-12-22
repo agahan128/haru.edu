@@ -269,7 +269,7 @@
 <script>
 (() => {
   // Telegram держит старую копию страницы. Если на сайте уже новая версия, открываем её (один раз на версию).
-  const VER = "c375cd50ec";
+  const VER = "9be15ad154";
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(v => {
     v = v.trim();
     const u = new URL(location.href);
@@ -449,7 +449,7 @@
     if (hol) {
       const dm = x => `${dnum(x)} ${MONTHS[toD(x).getUTCMonth()]}`;
       return `<div class="dayhead"><h1>${title}</h1><div class="sub">${rel}каникулы</div></div>
-        <div class="empty-day"><div class="big">🎄</div><div class="t">${esc(hol.title || "Каникулы")}</div><div>с ${dm(hol.from)} по ${dm(hol.to)}, пары начнутся ${dm(addDays(hol.to, 1))}</div></div>${foot()}`;
+        <div class="empty-day"><div class="big">🎄</div><div class="t">${esc(hol.title || "Каникулы")}</div><div>с ${dm(hol.from)} до ${dm(hol.to)}</div></div>${foot()}`;
     }
     if (!ls.length) {
       return `<div class="dayhead"><h1>${title}</h1><div class="sub">${rel}выходной</div></div>
